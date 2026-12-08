@@ -442,6 +442,72 @@ button.ex:hover{background:#d1fae5}
   box-shadow:0 1px 3px rgba(0,34,64,.2);
 }
 
+/* Primary Hangar Scope Bar (Top Hierarchy Across Views) */
+.hangar-bar{
+  background:linear-gradient(135deg,#002240 0%,#0b3b6f 100%);
+  border-radius:var(--radius);
+  padding:12px 14px;
+  margin-bottom:12px;
+  box-shadow:var(--shadow-md);
+  color:#fff;
+}
+.hangar-bar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:9px;
+}
+.hangar-bar-title{
+  font-size:11.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  color:#e2e8f0;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.hangar-bar-badge{
+  font-size:11px;
+  font-weight:700;
+  background:rgba(255,255,255,.16);
+  color:#fff;
+  padding:2px 9px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.25);
+}
+.hangar-pills{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+}
+.hangar-pills button{
+  background:rgba(255,255,255,.12);
+  color:#e2e8f0;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:9px;
+  padding:9px 8px;
+  font-size:12.5px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.hangar-pills button:hover:not(:disabled){
+  background:rgba(255,255,255,.22);
+  color:#fff;
+}
+.hangar-pills button.active{
+  background:#ffffff;
+  color:var(--navy);
+  border-color:#ffffff;
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+}
+.hangar-pills button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+}
+
 /* View Mode Switcher & Table Layout */
 .view-toggle{
   display:inline-flex;
@@ -1040,7 +1106,8 @@ const ICO = {
   userX: `<svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`,
   swap: `<svg class="ico ico-lg" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
   chkOut: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
-  chkIn: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 7 5 12 10 17"/><line x1="5" y1="12" x2="17" y2="12"/></svg>`
+  chkIn: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 7 5 12 10 17"/><line x1="5" y1="12" x2="17" y2="12"/></svg>`,
+  hangar: `<svg class="ico" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>`
 };
 
 const S=[
@@ -1094,7 +1161,7 @@ function toIsoInputDate(raw){
   if(!dt)return '';
   return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 }
-let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',sumSub='overview',over7Mode=localStorage.getItem('over7Mode')||'table',over7Query='',over7Status='',over7Chk=[],over7Ac='',over7Loc='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
+let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumSub='overview',over7Mode=localStorage.getItem('over7Mode')||'table',over7Query='',over7Status='',over7Chk=[],over7Ac='',over7Loc='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
 const canWrite=()=>Boolean(me && ['pic','pic-h1','pic-h3','admin'].includes(me.r));
 const canCheckInOut=canWrite;
 const getPicLocPrefix=()=>me && me.r==='pic-h1' ? 'H1-' : (me && me.r==='pic-h3' ? 'H3-' : '');
@@ -1107,6 +1174,57 @@ const formatPicLoc=raw=>{
   }
   return clean;
 };
+
+function getEffectiveHangarScope(){
+  const pfx=getPicLocPrefix();
+  if(pfx==='H1-')hangarScope='H1';
+  else if(pfx==='H3-')hangarScope='H3';
+  else if(!['ALL','H1','H3'].includes(hangarScope))hangarScope='ALL';
+  return hangarScope;
+}
+function getHangarScopeLabel(hVal=getEffectiveHangarScope()){
+  if(hVal==='H1')return 'Hangar 1 (H1-)';
+  if(hVal==='H3')return 'Hangar 3 (H3-)';
+  return 'Hangar 1 & 3';
+}
+function filterByHangarScope(list,hVal=getEffectiveHangarScope()){
+  return (list||[]).filter(p=>{
+    const loc=String(p.loc||'').trim().toUpperCase();
+    if(hVal==='H1')return loc.startsWith('H1-');
+    if(hVal==='H3')return loc.startsWith('H3-');
+    return true;
+  });
+}
+function renderHangarBarHtml(domainList=parts){
+  const cur=getEffectiveHangarScope();
+  const pfx=getPicLocPrefix();
+  const h1Count=domainList.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith('H1-')).length;
+  const h3Count=domainList.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith('H3-')).length;
+  const activeCount=cur==='H1'?h1Count:(cur==='H3'?h3Count:domainList.length);
+  return `
+    <div class="hangar-bar" role="region" aria-label="Filter Utama Hangar">
+      <div class="hangar-bar-head">
+        <span class="hangar-bar-title">${ICO.hangar}<span>Filter Utama Hangar</span></span>
+        <span class="hangar-bar-badge">${esc(getHangarScopeLabel(cur))} &bull; ${activeCount} Part</span>
+      </div>
+      <div class="hangar-pills" role="group" aria-label="Pilih Hangar">
+        <button type="button" data-hangar="H1" class="${cur==='H1'?'active':''}" ${pfx==='H3-'?'disabled':''}>Hangar 1 (${h1Count})</button>
+        <button type="button" data-hangar="H3" class="${cur==='H3'?'active':''}" ${pfx==='H1-'?'disabled':''}>Hangar 3 (${h3Count})</button>
+        <button type="button" data-hangar="ALL" class="${cur==='ALL'?'active':''}" ${pfx?'disabled':''}>Hangar 1 &amp; 3 (${domainList.length})</button>
+      </div>
+    </div>`;
+}
+function bindHangarBarEvents(onChange){
+  app.querySelectorAll('.hangar-pills button[data-hangar]').forEach(btn=>{
+    btn.onclick=()=>{
+      const next=btn.dataset.hangar;
+      if(next===getEffectiveHangarScope())return;
+      hangarScope=next;
+      localStorage.setItem('hangarScope',hangarScope);
+      if(typeof onChange==='function')onChange(next);
+    };
+  });
+}
 
 function toast(m, type = 'default', duration = 3500) {
   const t = $('#ts');
@@ -1899,6 +2017,10 @@ function openExportModal(){
   const isCoView=view==='co';
   const isCiView=view==='ci';
   const isCheckView=isCoView || isCiView;
+  const curHangar=getEffectiveHangarScope();
+  const hangarLabel=curHangar!=='ALL'?getHangarScopeLabel(curHangar).toUpperCase():'';
+  const hangarScopedParts=filterByHangarScope(parts,curHangar);
+
   const qEl=isCoView?$('#qCo'):(isCiView?$('#qCi'):$('#q'));
   const fsEl=isCoView?$('#fsCo'):(isCiView?null:$('#fs'));
   const fchkEl=(view==='list')?$('#fchk'):null;
@@ -1907,15 +2029,15 @@ function openExportModal(){
   const chkVal=fchkEl?fchkEl.value:'';
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const baseParts=isCoView
-    ? parts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED')
-    : (isCiView ? parts.filter(p=>p.chk==='CHECK-OUT') : parts);
+    ? hangarScopedParts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED')
+    : (isCiView ? hangarScopedParts.filter(p=>p.chk==='CHECK-OUT') : hangarScopedParts);
 
-  const hasFilter=Boolean(isCheckView || searchVal || statusVal || chkVal);
+  const hasFilter=Boolean(isCheckView || curHangar!=='ALL' || searchVal || statusVal || chkVal);
   const filterLabel=isCoView
-    ? ['READY CHECK-OUT', searchVal, statusVal].filter(Boolean).join(' - ').toUpperCase()
+    ? [hangarLabel, 'READY CHECK-OUT', searchVal, statusVal].filter(Boolean).join(' - ').toUpperCase()
     : (isCiView
-        ? ['STATUS CHECK-OUT', searchVal].filter(Boolean).join(' - ').toUpperCase()
-        : [searchVal, statusVal ? (isOk(statusVal)?'SERVICEABLE':'UN-SERVICEABLE') : '', chkVal]
+        ? [hangarLabel, 'STATUS CHECK-OUT', searchVal].filter(Boolean).join(' - ').toUpperCase()
+        : [hangarLabel, searchVal, statusVal ? (isOk(statusVal)?'SERVICEABLE':'UN-SERVICEABLE') : '', chkVal]
             .filter(Boolean).join(' - ').toUpperCase());
 
   let selectedItems=[];
@@ -1933,8 +2055,11 @@ function openExportModal(){
   }
 
   const allLocs=Array.from(new Set([
-    ...locations,
-    ...parts.map(p=>String(p.loc||'').trim()).filter(Boolean)
+    ...locations.filter(l=>{
+      const u=String(l||'').trim().toUpperCase();
+      return curHangar==='H1'?u.startsWith('H1-'):(curHangar==='H3'?u.startsWith('H3-'):true);
+    }),
+    ...hangarScopedParts.map(p=>String(p.loc||'').trim()).filter(Boolean)
   ]));
 
   modal(`
@@ -1945,7 +2070,7 @@ function openExportModal(){
     <label>Cakupan Data / Current Location
       <select id="expLoc">
         ${hasFilter?`<option value="SELECTED" selected>${esc(filterLabel)} (${selectedItems.length} part)</option>`:''}
-        <option value="ALL" ${!hasFilter?'selected':''}>Semua Lokasi (${parts.length} part)</option>
+        <option value="ALL" ${!hasFilter?'selected':''}>${curHangar!=='ALL'?esc(getHangarScopeLabel(curHangar)):'Semua Lokasi'} (${hangarScopedParts.length} part)</option>
         ${allLocs.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}
       </select>
     </label>
@@ -1963,7 +2088,9 @@ function openExportModal(){
     }
     const payload=loc==='SELECTED'
       ? {loc,fmt,bcs:selectedItems.map(p=>p.bc),label:filterLabel}
-      : {loc,fmt};
+      : (loc==='ALL' && curHangar!=='ALL'
+          ? {loc:'SELECTED',fmt,bcs:hangarScopedParts.map(p=>p.bc),label:hangarLabel}
+          : {loc,fmt});
     const res=await api('export',payload);
     downloadBase64File(res.base64,res.fileName,res.mimeType);
     closeM();
@@ -2058,6 +2185,7 @@ function listView(){
   const isPic=canWrite();
   const selected=new Set();
   app.innerHTML=`
+    ${renderHangarBarHtml(parts)}
     <div class=card>
       <div class=row>
         <input id=q placeholder="CARI BARCODE / PN / SN / LOKASI" type=search value="${esc(listQuery)}">
@@ -2107,6 +2235,11 @@ function listView(){
     </div>
     <div id=ls></div>`;
 
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    listView();
+  });
+
   curPage=1;
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const getFiltered=()=>{
@@ -2114,7 +2247,7 @@ function listView(){
     listStatus=$('#fs').value;
     listChk=$('#fchk').value;
     const q=listQuery.toLowerCase(),f=listStatus,fc=listChk;
-    return parts.filter(p=>
+    return filterByHangarScope(parts).filter(p=>
       (!f||isOk(p.status)===isOk(f)) &&
       (!fc||(fc==='AVAIL'?!p.chk:p.chk===fc)) &&
       (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
@@ -2278,7 +2411,7 @@ function listView(){
     curPage=1;
     draw();
   };
-  $('#rf').onclick=()=>run(async()=>{await load();selected.clear();draw()});
+  $('#rf').onclick=()=>run(async()=>{await load();selected.clear();listView()});
   $('#btnExport').onclick=openExportModal;
 
   const toggleListItem=(bc, forceState)=>{
@@ -2306,7 +2439,7 @@ function listView(){
     $('#btnBatchListLoc').onclick=()=>{
       triggerBatchLocationUpdate(selected, ()=>{
         selected.clear();
-        draw();
+        listView();
       });
     };
   }
@@ -2637,7 +2770,9 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
 function checkOutView(){
   const isPic=canCheckInOut();
   const selected=new Set();
+  const readyAll=parts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED');
   app.innerHTML=`
+    ${renderHangarBarHtml(readyAll)}
     <div class=card>
       <div class=row>
         <input id=qCo placeholder="FILTER LOKASI (MIS: H1-RAK 1) / BARCODE / PN / SN" type=search value="${esc(coQuery)}">
@@ -2680,13 +2815,18 @@ function checkOutView(){
     </div>
     <div id=coLs></div>`;
 
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    checkOutView();
+  });
+
   let coPage=1;
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const getFiltered=()=>{
     coQuery=$('#qCo').value;
     coStatus=$('#fsCo').value;
     const q=coQuery.toLowerCase(),f=coStatus;
-    return parts.filter(p=>
+    return filterByHangarScope(parts).filter(p=>
       p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' &&
       (!f || (f==='AVAIL' ? !p.chk : p.chk==='CHECK-IN')) &&
       (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
@@ -2851,7 +2991,7 @@ function checkOutView(){
     coPage=1;
     drawCo();
   };
-  $('#rfCo').onclick=()=>run(async()=>{await load();selected.clear();drawCo()});
+  $('#rfCo').onclick=()=>run(async()=>{await load();selected.clear();checkOutView()});
   $('#btnExportCo').onclick=openExportModal;
 
   const toggleCoItem=(bc, forceState)=>{
@@ -2880,7 +3020,7 @@ function checkOutView(){
     $('#btnBatchCo').onclick=()=>{
       triggerBatchCheckInOut('CHECK-OUT', selected, ()=>{
         selected.clear();
-        drawCo();
+        checkOutView();
       });
     };
   }
@@ -2925,7 +3065,9 @@ function checkOutView(){
 function checkInView(){
   const isPic=canCheckInOut();
   const selected=new Set();
+  const checkedOutAll=parts.filter(p=>p.chk==='CHECK-OUT');
   app.innerHTML=`
+    ${renderHangarBarHtml(checkedOutAll)}
     <div class=card>
       <div class=row>
         <input id=qCi placeholder="FILTER LOKASI / BARCODE / PN / SN (STATUS CHECK-OUT)" type=search value="${esc(ciQuery)}">
@@ -2966,12 +3108,17 @@ function checkInView(){
     </div>
     <div id=ciLs></div>`;
 
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    checkInView();
+  });
+
   let ciPage=1;
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const getFiltered=()=>{
     ciQuery=$('#qCi').value;
     const q=ciQuery.toLowerCase();
-    return parts.filter(p=>
+    return filterByHangarScope(parts).filter(p=>
       p.chk==='CHECK-OUT' &&
       (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
     );
@@ -3132,7 +3279,7 @@ function checkInView(){
     ciPage=1;
     drawCi();
   };
-  $('#rfCi').onclick=()=>run(async()=>{await load();selected.clear();drawCi()});
+  $('#rfCi').onclick=()=>run(async()=>{await load();selected.clear();checkInView()});
   $('#btnExportCi').onclick=openExportModal;
 
   const toggleCiItem=(bc, forceState)=>{
@@ -3161,13 +3308,13 @@ function checkInView(){
     $('#btnBatchCi').onclick=()=>{
       triggerBatchCheckInOut('CHECK-IN', selected, ()=>{
         selected.clear();
-        drawCi();
+        checkInView();
       });
     };
     $('#btnBatchInst').onclick=()=>{
       triggerBatchCheckInOut('INSTALLED', selected, ()=>{
         selected.clear();
-        drawCi();
+        checkInView();
       });
     };
   }
@@ -3371,11 +3518,18 @@ function sumView(){
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
 
   app.innerHTML=`
+    ${renderHangarBarHtml(parts)}
     <div class="sub-tabs" role="tablist">
       <button type="button" id="tabSumOverview" class="${sumSub==='overview'?'active':''}">${ICO.chart}<span>Ringkasan Umum</span></button>
       <button type="button" id="tabSumOver7" class="${sumSub==='over7'?'active':''}">${ICO.list}<span>Removal &gt; 7 Hari</span></button>
     </div>
     <div id="sumWrap"></div>`;
+
+  bindHangarBarEvents(()=>{
+    over7Ac='';
+    over7Loc='';
+    sumView();
+  });
 
   $('#tabSumOverview').onclick=()=>{
     if(sumSub==='overview')return;
@@ -3408,8 +3562,9 @@ function sumView(){
     <div id="sumBody"></div>`;
 
   const renderSum=()=>{
+    const baseParts=filterByHangarScope(parts);
     const stFilter=$('#sumSt').value;
-    const filtered=parts.filter(p=>!stFilter || isOk(p.status)===isOk(stFilter));
+    const filtered=baseParts.filter(p=>!stFilter || isOk(p.status)===isOk(stFilter));
 
     const total=filtered.length;
     const serv=filtered.filter(p=>isOk(p.status)).length;
@@ -3584,8 +3739,10 @@ function sumView(){
   };
 
   const openDiscDetailModal=(discName)=>{
+    const curHangar=getEffectiveHangarScope();
+    const baseParts=filterByHangarScope(parts,curHangar);
     const stFilter=$('#sumSt').value;
-    const matched=parts.filter(p=>{
+    const matched=baseParts.filter(p=>{
       const dVal=String(p.disc||'').trim().toUpperCase()||'TANPA DISCREPANCY';
       return dVal===discName && (!stFilter || isOk(p.status)===isOk(stFilter));
     });
@@ -3598,6 +3755,7 @@ function sumView(){
     modal(`
       <h3 style="margin-bottom:6px">Rincian Discrepancy (8)</h3>
       <div style="background:#f8fafc;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:9px;padding:10px 12px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:2px">${esc(getHangarScopeLabel(curHangar))}</div>
         <div style="font-weight:700;color:var(--navy);font-size:13.5px;word-break:break-word">${esc(discName)}</div>
         <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
           <span class="pill-tot">Total: ${totalD}</span>
@@ -3689,9 +3847,10 @@ function sumView(){
       const groups=getGroupedDisc(curDiscMode);
       const sortedBcs=groups.flatMap(g=>g.items.map(item=>item.bc));
       if(!sortedBcs.length)throw new Error('Tidak ada data rincian untuk diexport');
+      const hangarTag=curHangar!=='ALL'?getHangarScopeLabel(curHangar).toUpperCase():'';
       const modeLabel=curDiscMode==='loc'?'BY LOCATION':'BY A/C REG';
       const stLabel=stFilter ? (isOk(stFilter)?'SERVICEABLE':'UN-SERVICEABLE') : '';
-      const exportLabel=['DISCREPANCY: '+discName, stLabel, modeLabel].filter(Boolean).join(' - ').toUpperCase();
+      const exportLabel=[hangarTag, 'DISCREPANCY: '+discName, stLabel, modeLabel].filter(Boolean).join(' - ').toUpperCase();
       const res=await api('export',{
         loc:'SELECTED',
         fmt,
@@ -3720,8 +3879,47 @@ function sumView(){
 
   renderSum();
   $('#sumSt').onchange=renderSum;
-  $('#sumRf').onclick=()=>run(async()=>{await load();renderSum();toast('Data diperbarui')});
-  $('#sumExp').onclick=openExportModal;
+  $('#sumRf').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#sumExp').onclick=()=>{
+    const curHangar=getEffectiveHangarScope();
+    const baseParts=filterByHangarScope(parts,curHangar);
+    const stFilter=$('#sumSt').value;
+    const filtered=baseParts.filter(p=>!stFilter || isOk(p.status)===isOk(stFilter));
+    if(!filtered.length){
+      toast('Tidak ada data Summary yang sesuai filter untuk diexport');
+      return;
+    }
+    const labelParts=[
+      'SUMMARY',
+      getHangarScopeLabel(curHangar).toUpperCase(),
+      stFilter ? (isOk(stFilter)?'SERVICEABLE':'UN-SERVICEABLE') : ''
+    ].filter(Boolean);
+    const filterLabel=labelParts.join(' - ');
+
+    modal(`
+      <h3>Export Laporan Summary</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+        Mengekspor <b>${filtered.length} part</b> sesuai cakupan <b>${esc(filterLabel)}</b> (Layout Landscape A4).
+      </p>
+      <label>Pilih Format Dokumen
+        <div class="fmt-grid">
+          <button type="button" class="ex" id="btnExpSumXlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpSumPdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+        </div>
+      </label>
+    `);
+    const triggerSumExport=fmt=>run(async()=>{
+      const payload=(curHangar==='ALL' && !stFilter)
+        ? {loc:'ALL',fmt}
+        : {loc:'SELECTED',fmt,bcs:filtered.map(p=>p.bc),label:filterLabel};
+      const res=await api('export',payload);
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      closeM();
+      toast('File '+res.fileName+' berhasil diunduh');
+    });
+    $('#btnExpSumXlsx').onclick=()=>triggerSumExport('xlsx');
+    $('#btnExpSumPdf').onclick=()=>triggerSumExport('pdf');
+  };
 
   $('#sumBody').onclick=e=>{
     const row=e.target.closest('.sum-row[data-fval]');
@@ -3742,7 +3940,7 @@ function sumView(){
 
 function renderOver7View(){
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
-  const baseOver7=parts
+  const baseOver7=filterByHangarScope(parts)
     .map(p=>({...p,_age:getRemovedAgeDays(p.rdate)}))
     .filter(p=>p._age!==null && p._age>7)
     .sort((a,b)=>b._age-a._age);
@@ -3978,7 +4176,7 @@ function renderOver7View(){
     over7Page=1;
     drawOver7();
   };
-  $('#rfOver7').onclick=()=>run(async()=>{await load();renderOver7View();toast('Data diperbarui')});
+  $('#rfOver7').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
   $('#over7Ls').onclick=e=>{
     const target=e.target.closest('.item, .row-item');
     if(target)detail(target.dataset.bc);
@@ -3990,7 +4188,9 @@ function renderOver7View(){
       toast('Tidak ada data Removal > 7 hari yang sesuai filter untuk diexport');
       return;
     }
+    const curHangar=getEffectiveHangarScope();
     const labelParts=[
+      curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
       'REMOVAL > 7 HARI',
       over7Status ? (isOk(over7Status)?'SERVICEABLE':'UN-SERVICEABLE') : '',
       over7Chk.length ? over7Chk.join('+') : '',
