@@ -561,15 +561,16 @@ button.ex:hover{background:#d1fae5}
 .part-tbl tr:last-child td{border-bottom:none}
 .part-tbl tbody tr{cursor:pointer;transition:filter .12s}
 .part-tbl tbody tr.row-ok{background:#f2fbf5}
-.part-tbl tbody tr.row-un{background:#fff5f5}
+.part-tbl tbody tr.row-un{background:#fffbeb}
+.part-tbl tbody tr.row-scrap{background:#fef2f2}
 .part-tbl tbody tr:hover{filter:brightness(.97)}
 
-/* Part List Items (Soft Status Tint) */
+/* Part List Items (Soft Status Tint: Unserviceable = Kuning/Amber, Scrap = Merah, Serviceable = Hijau) */
 .item{
   width:100%;
-  background:#fff5f5;
-  border:1px solid #fecaca;
-  border-left:4px solid var(--red);
+  background:#fffbeb;
+  border:1px solid #fde68a;
+  border-left:4px solid #f59e0b;
   border-radius:var(--radius);
   padding:13px 14px;margin-bottom:10px;
   cursor:pointer;box-shadow:var(--shadow-sm);
@@ -584,6 +585,11 @@ button.ex:hover{background:#d1fae5}
   background:#f2fbf5;
   border-color:#bbf7d0;
   border-left-color:var(--green);
+}
+.item.scrap{
+  background:#fef2f2;
+  border-color:#fecaca;
+  border-left-color:var(--red);
 }
 
 /* Pagination Bar */
@@ -607,7 +613,8 @@ button.ex:hover{background:#d1fae5}
   display:flex;flex-direction:column;justify-content:space-between;min-width:0;
 }
 .kpi-card.ok{border-top-color:var(--green);background:#f7fcf9}
-.kpi-card.un{border-top-color:var(--red);background:#fff8f8}
+.kpi-card.un{border-top-color:#f59e0b;background:#fffbeb}
+.kpi-card.scrap{border-top-color:var(--red);background:#fef2f2}
 .kpi-lbl{
   font-size:clamp(9.5px,2.4vw,11px);font-weight:700;color:var(--muted);
   text-transform:uppercase;letter-spacing:.02em;
@@ -615,7 +622,8 @@ button.ex:hover{background:#d1fae5}
 }
 .kpi-val{font-size:21px;font-weight:700;color:var(--navy);margin-top:4px;line-height:1.15;font-variant-numeric:tabular-nums}
 .kpi-card.ok .kpi-val{color:var(--green-text)}
-.kpi-card.un .kpi-val{color:var(--red-text)}
+.kpi-card.un .kpi-val{color:#b45309}
+.kpi-card.scrap .kpi-val{color:var(--red-text)}
 .kpi-sub{font-size:10.5px;color:var(--muted);margin-top:4px;font-weight:500;line-height:1.3}
 .sum-row{padding:10px 0;border-bottom:1px solid var(--border)}
 .sum-row:last-child{border-bottom:none;padding-bottom:0}
@@ -623,9 +631,10 @@ button.ex:hover{background:#d1fae5}
 .sum-name{font-weight:700;font-size:13px;color:var(--navy)}
 .sum-pills{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700}
 .pill-ok{background:var(--green-soft);color:var(--green-text);padding:2px 7px;border-radius:999px}
-.pill-un{background:var(--red-soft);color:var(--red-text);padding:2px 7px;border-radius:999px}
+.pill-un{background:#fef3c7;color:#b45309;padding:2px 7px;border-radius:999px}
+.pill-scrap{background:var(--red-soft);color:var(--red-text);padding:2px 7px;border-radius:999px}
 .pill-tot{background:#f1f5f9;color:var(--navy);padding:2px 7px;border-radius:999px}
-.prog-bar{height:7px;width:100%;background:#fee2e2;border-radius:999px;overflow:hidden;display:flex}
+.prog-bar{height:7px;width:100%;background:#fef3c7;border-radius:999px;overflow:hidden;display:flex}
 .prog-ok{background:var(--green);height:100%;transition:width .3s ease}
 .item .row{justify-content:space-between;align-items:center;margin:0 0 6px}
 .item b{
@@ -646,16 +655,17 @@ button.ex:hover{background:#d1fae5}
   color:var(--blue);font-weight:600;font-size:11.5px;flex-shrink:0;
 }
 
-/* Status Badges */
+/* Status Badges: Unserviceable = Kuning/Amber, Scrap = Merah, Serviceable = Hijau */
 .badge{
   display:inline-flex;align-items:center;gap:5px;
   font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;
-  background:var(--red-soft);color:var(--red-text);white-space:nowrap;flex-shrink:0;
+  background:#fef3c7;color:#b45309;white-space:nowrap;flex-shrink:0;
 }
 .badge::before{
   content:"";width:6px;height:6px;border-radius:50%;background:currentColor;
 }
 .badge.ok{background:var(--green-soft);color:var(--green-text)}
+.badge.scrap{background:var(--red-soft);color:var(--red-text)}
 .badge.del{background:#f1f5f9;color:#475569}
 .badge.chk-out{background:#fef3c7;color:#b45309}
 .badge.chk-in{background:#dbeafe;color:#1d4ed8}
@@ -1015,6 +1025,33 @@ a:hover{text-decoration:underline}
   margin-bottom:12px;
   box-shadow:var(--shadow-sm);
 }
+.sub-tabs.cols-3{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.sub-tabs.cols-3 button{
+  padding:9px 6px;
+  font-size:12px;
+}
+.scrap-strip{
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  background:linear-gradient(135deg,#fff5f5 0%,#fee2e2 100%);
+  border:1px solid #fca5a5;
+  border-left:5px solid var(--red);
+  border-radius:var(--radius);
+  padding:12px 14px;
+  box-shadow:var(--shadow-sm);
+  cursor:pointer;
+  transition:transform .14s ease,box-shadow .14s ease;
+}
+.scrap-strip:hover{
+  transform:translateY(-1px);
+  box-shadow:var(--shadow-md);
+}
 .sub-tabs button{
   background:transparent;
   color:var(--muted);
@@ -1161,7 +1198,16 @@ function toIsoInputDate(raw){
   if(!dt)return '';
   return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 }
-let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumSub='overview',over7Mode=localStorage.getItem('over7Mode')||'table',over7Query='',over7Status='',over7Chk=[],over7Ac='',over7Loc='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
+let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumSub='overview',over7Mode=localStorage.getItem('over7Mode')||'table',over7Query='',over7Status='',over7Chk=[],over7Ac='',over7Loc='',scrapMode=localStorage.getItem('scrapMode')||'table',scrapQuery='',scrapAc='',scrapLoc='',scrapOwner='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
+
+const isServSt=st=>/^serviceable$/i.test(String(st||'').trim());
+const isScrapSt=st=>/^scrap$/i.test(String(st||'').trim());
+const isUnservSt=st=>!isServSt(st) && !isScrapSt(st);
+const getStatusLabel=st=>isServSt(st)?'Serviceable':(isScrapSt(st)?'Scrap':'Un-Serviceable');
+const getStatusShort=st=>isServSt(st)?'SVC':(isScrapSt(st)?'SCRAP':'UNSVC');
+const getStatusBadgeCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
+const getStatusRowCls=st=>isServSt(st)?'row-ok':(isScrapSt(st)?'row-scrap':'row-un');
+const getStatusCardCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
 const canWrite=()=>Boolean(me && ['pic','pic-h1','pic-h3','admin'].includes(me.r));
 const canCheckInOut=canWrite;
 const getPicLocPrefix=()=>me && me.r==='pic-h1' ? 'H1-' : (me && me.r==='pic-h3' ? 'H3-' : '');
@@ -2198,6 +2244,7 @@ function listView(){
           <option value="" ${listStatus===''?'selected':''}>Semua Status</option>
           <option value="Serviceable" ${listStatus==='Serviceable'?'selected':''}>Serviceable</option>
           <option value="Unserviceable" ${listStatus==='Unserviceable'?'selected':''}>Un-Serviceable</option>
+          <option value="Scrap" ${listStatus==='Scrap'?'selected':''}>Scrap</option>
         </select>
         <select id=fchk>
           <option value="" ${listChk===''?'selected':''}>Semua Check Status</option>
@@ -2243,17 +2290,17 @@ function listView(){
   });
 
   curPage=1;
-  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const getFiltered=()=>{
     listQuery=$('#q').value;
     listStatus=$('#fs').value;
     listChk=$('#fchk').value;
     const q=listQuery.toLowerCase(),f=listStatus,fc=listChk;
-    return filterByHangarScope(parts).filter(p=>
-      (!f||isOk(p.status)===isOk(f)) &&
-      (!fc||(fc==='AVAIL'?!p.chk:p.chk===fc)) &&
-      (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
-    );
+    return filterByHangarScope(parts).filter(p=>{
+      const matchSt=!f || (f==='Serviceable'?isServSt(p.status):(f==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
+      return matchSt &&
+        (!fc||(fc==='AVAIL'?!p.chk:p.chk===fc)) &&
+        (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.scref].join(' ').toLowerCase().includes(q));
+    });
   };
 
   const syncBatchUi=(filtered)=>{
@@ -2332,7 +2379,7 @@ function listView(){
               ${paged.map(p=>{
                 const isSel=selected.has(p.bc);
                 return `
-                  <tr class="row-item ${isOk(p.status)?'row-ok':'row-un'} ${isSel?'selected-row':''}" data-bc="${esc(p.bc)}">
+                  <tr class="row-item ${getStatusRowCls(p.status)} ${isSel?'selected-row':''}" data-bc="${esc(p.bc)}">
                     ${isPic?`<td class="chk-cell"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></td>`:''}
                     <td><b>${esc(p.bc)}</b></td>
                     <td>${esc(p.ac)||'-'}</td>
@@ -2341,7 +2388,7 @@ function listView(){
                     <td>${esc(p.sn)||'-'}</td>
                     <td>${esc(p.loc)||'-'}</td>
                     <td>
-                      <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'Serviceable':'Un-Serviceable'}</span>
+                      <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
                       ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}</span>`:''}
                     </td>
                     <td>${esc(p.disc)||'-'}</td>
@@ -2354,7 +2401,7 @@ function listView(){
       $('#ls').innerHTML=paged.map(p=>{
         const isSel=selected.has(p.bc);
         return `
-          <div class="item ${isOk(p.status)?'ok':''} ${isSel?'selected-card':''}" data-bc="${esc(p.bc)}">
+          <div class="item ${getStatusCardCls(p.status)} ${isSel?'selected-card':''}" data-bc="${esc(p.bc)}">
             <div class=row>
               <div style="display:flex;align-items:center;gap:4px;min-width:0">
                 ${isPic?`<label class="chk-zone" aria-label="Pilih ${esc(p.bc)}"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></label>`:''}
@@ -2362,7 +2409,7 @@ function listView(){
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
                 ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:''}
-                <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'Serviceable':'Un-Serviceable'}</span>
+                <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
               </div>
             </div>
             <div>${esc(p.desc)||'-'}</div>
@@ -2479,6 +2526,7 @@ function listView(){
 function formatTrackStatus(st){
   if(st==='Serviceable')return 'Serviceable';
   if(st==='Unserviceable')return 'Un-Serviceable';
+  if(st==='Scrap')return 'Scrap';
   return st || '-';
 }
 
@@ -2530,19 +2578,38 @@ function detail(bc, cioModeOnly=false){
   const isPic=canWrite();
   const isCheckedOut=p.chk==='CHECK-OUT';
   const isInstalled=p.chk==='INSTALLED';
+  const isScrap=isScrapSt(p.status);
+  const wasUnserv=isUnservSt(p.status);
   const nextCioLabel=isCheckedOut?'Check-In':'Check-Out';
-  const thumbPhoto=p.photo && p.photo.includes('lh3.googleusercontent.com/d/') && !p.photo.includes('=')
-    ? p.photo+'=w800'
-    : p.photo;
+  const toThumb=url=>(url && url.includes('lh3.googleusercontent.com/d/') && !url.includes('=')) ? url+'=w800' : url;
+  const thumbPhoto=toThumb(p.photo);
+  const thumbScPhoto=toThumb(p.scphoto);
 
   modal(`
     <h3>${esc(p.bc)}</h3>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-      <span class="badge ${p.status==='Serviceable'?'ok':''}">${p.status==='Serviceable'?'Serviceable':'Un-Serviceable'}</span>
+      <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
       ${p.chk?`<span class="badge ${isCheckedOut?'chk-out':(isInstalled?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:'<span class="badge del">BELUM CHECK-IN/OUT</span>'}
       ${!isPic?'<span class="badge del">VIEW ONLY</span>':''}
     </div>
     ${p.photo?`<div class="detail-photo" id="zoomPhoto"><img src="${esc(thumbPhoto)}" loading="lazy" alt="Foto Part ${esc(p.bc)}"></div>`:''}
+
+    ${isScrap ? `
+      <div style="background:#fef2f2;border:1px solid #fca5a5;border-left:4px solid var(--red);border-radius:10px;padding:11px 12px;margin:12px 0">
+        <div style="font-size:11.5px;font-weight:700;color:var(--red-text);text-transform:uppercase;margin-bottom:6px">Status Final: SCRAP (Disetujui Customer)</div>
+        <dl style="margin:0;background:#fff">
+          <dt>Customer Approval Ref</dt><dd>${esc(p.scref)||'-'}</dd>
+          <dt>Authorized / Stated By</dt><dd>${esc(p.scby)||'-'}</dd>
+          <dt>Tanggal Approval Scrap</dt><dd>${esc(fmtDateEn(p.scdate))||'-'}</dd>
+        </dl>
+        ${p.scphoto ? `
+          <div style="margin-top:10px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:5px">Evidence Foto Form Scrap (Signed/Stamped):</div>
+            <div class="detail-photo" id="zoomScPhoto" style="margin:0"><img src="${esc(thumbScPhoto)}" loading="lazy" alt="Foto Form Scrap ${esc(p.bc)}"></div>
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
 
     ${!isPic ? `
       <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:12px;color:var(--muted)">
@@ -2553,7 +2620,7 @@ function detail(bc, cioModeOnly=false){
         <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
           Status Check-In/Out Saat Ini: <b style="color:var(--navy)">${esc(p.chk||'BELUM PERNAH CHECK-IN/OUT')}</b>
         </div>
-        ${isInstalled ? '' : (isCheckedOut ? `
+        ${(isInstalled || isScrap) ? '' : (isCheckedOut ? `
           <div class="row" style="margin-bottom:0">
             <button type="button" class="ex" id="btnCioAction" style="flex:1">
               ${ICO.chkIn}<span>Check-In</span>
@@ -2581,15 +2648,47 @@ function detail(bc, cioModeOnly=false){
       ` : ''}
       <h4 style="margin-top:12px">Update lokasi / status</h4>
       <label>Lokasi saat ini<div class="row" style="margin-bottom:0"><select id=ul>${buildLocationOptions(p.loc)}</select><button type="button" class="s" id="ul_add" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>
-      <label>Status<select id=us><option ${p.status==='Unserviceable'?'selected':''}>Unserviceable</option><option ${p.status==='Serviceable'?'selected':''}>Serviceable</option></select></label>
+      <label>Status
+        <select id=us ${isScrap?'disabled':''}>
+          ${isScrap
+            ? '<option value="Scrap" selected>Scrap (Final)</option>'
+            : `<option value="Unserviceable" ${wasUnserv?'selected':''}>Unserviceable</option>
+               <option value="Serviceable" ${isServSt(p.status)?'selected':''}>Serviceable</option>
+               ${wasUnserv?'<option value="Scrap">Scrap (Customer Stated / BER)</option>':''}`
+          }
+        </select>
+      </label>
       <div id="certBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px" hidden>
         <h4 style="margin-bottom:10px"><span>Pengesahan (Wajib untuk Serviceable)</span><span class="req-badge">Wajib</span></h4>
         <label>Removed/Inspected by (10) <span style="color:var(--red)">*</span><input id="u_rby" type="text" value="${esc(p.rby||'')}"></label>
-        <label>Date (11) <span style="color:var(--red)">*</span><input id="u_rdate" type="date" value="${esc(p.rdate||'')}"></label>
+        <label>Date (11) <span style="color:var(--red)">*</span><input id="u_rdate" type="date" value="${esc(toIsoInputDate(p.rdate))}"></label>
         <label>Declared Serviceable by (12) <span style="color:var(--red)">*</span><input id="u_dby" type="text" value="${esc(p.dby||'')}"></label>
-        <label style="margin-bottom:0">Date (13) <span style="color:var(--red)">*</span><input id="u_ddate" type="date" value="${esc(p.ddate||'')}"></label>
+        <label style="margin-bottom:0">Date (13) <span style="color:var(--red)">*</span><input id="u_ddate" type="date" value="${esc(toIsoInputDate(p.ddate))}"></label>
       </div>
-      <label>Catatan<input id=un></label>
+      <div id="scrapBox" style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:12px;margin-bottom:12px" hidden>
+        <h4 style="margin-bottom:8px;border-left-color:var(--red);color:var(--red-text)"><span>Persetujuan Scrap Customer</span><span class="req-badge">Wajib</span></h4>
+        <p style="font-size:12px;color:#7f1d1d;margin:0 0 10px;line-height:1.4">
+          Status <b>Scrap</b> bersifat permanen untuk part Unserviceable yang telah di-state oleh customer agar dihancurkan (tidak di-repair).
+        </p>
+        <label>Customer Approval / Instruction Ref <span style="color:var(--red)">*</span>
+          <input id="u_scref" type="text" placeholder="Contoh: EMAIL KLM / MEMO BER NO. 123/2026" value="${esc(p.scref||'')}">
+        </label>
+        <label>Scrap Authorized / Stated By (Customer / PIC) <span style="color:var(--red)">*</span>
+          <input id="u_scby" type="text" placeholder="Contoh: MR. JOHN DOE (KLM REP) / 583453" value="${esc(p.scby||'')}">
+        </label>
+        <label>Tanggal Approval Scrap <span style="color:var(--red)">*</span>
+          <input id="u_scdate" type="date" value="${esc(toIsoInputDate(p.scdate))}">
+        </label>
+        <div style="margin-top:10px">
+          <div style="font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px">
+            Foto Form Scrap (Sign/Stamp Customer) <span style="font-weight:500;color:var(--muted)">(Opsional)</span>
+          </div>
+          <input type="file" id="inpScCam" accept="image/*" capture="environment" hidden>
+          <input type="file" id="inpScGal" accept="image/*" hidden>
+          <div class="photo-box" id="scPhotoWidget" style="padding:10px"></div>
+        </div>
+      </div>
+      <label id="unLbl">Catatan <span id="unReqMark" style="color:var(--red)" hidden>*</span><input id=un placeholder="Catatan pergerakan / alasan scrap"></label>
       <button class=p id=ub>Simpan update</button>
     `)}
 
@@ -2605,7 +2704,6 @@ function detail(bc, cioModeOnly=false){
         <button class=d id=dl type=button style="flex:1">${ICO.trash}<span>Hapus</span></button>
       </div>
     `}`);
-
   api('get_tracks',{bc}).then(res=>{
     const box=$('#tlBox');
     if(box)box.innerHTML=renderTimelineHtml(res.tl||[]);
@@ -2615,6 +2713,7 @@ function detail(bc, cioModeOnly=false){
   });
 
   if($('#zoomPhoto'))$('#zoomPhoto').onclick=()=>window.open(p.photo,'_blank');
+  if($('#zoomScPhoto'))$('#zoomScPhoto').onclick=()=>window.open(p.scphoto,'_blank');
 
   const onCioDone=()=>{
     closeM();
@@ -2635,19 +2734,71 @@ function detail(bc, cioModeOnly=false){
 
   if(isPic && !cioModeOnly){
     $('#ul_add').onclick=()=>promptAddLocation($('#ul'));
-    const wasUnserv=!/^serviceable$/i.test(String(p.status||'').trim());
-    const toggleCertBox=()=>{
-      const needCert=wasUnserv && $('#us').value==='Serviceable';
-      $('#certBox').hidden=!needCert;
+    let scPhotoData='';
+    const renderScPhotoWidget=()=>{
+      const box=$('#scPhotoWidget');
+      if(!box)return;
+      if(scPhotoData){
+        box.innerHTML=`
+          <div class="photo-preview" style="margin-bottom:8px">
+            <img src="${esc(scPhotoData)}" alt="Preview Form Scrap">
+          </div>
+          <div class="photo-actions">
+            <button type="button" class="s" id="btnScCam" style="padding:7px 10px;font-size:12px">${ICO.camera}<span>Foto Ulang</span></button>
+            <button type="button" class="d" id="btnScDel" style="padding:7px 10px;font-size:12px">${ICO.trash}<span>Hapus Foto</span></button>
+          </div>`;
+        $('#btnScCam').onclick=()=>$('#inpScCam').click();
+        $('#btnScDel').onclick=()=>{scPhotoData='';renderScPhotoWidget()};
+      }else{
+        box.innerHTML=`
+          <div class="photo-actions">
+            <button type="button" class="s" id="btnScCam" style="padding:8px 10px;font-size:12px">${ICO.camera}<span>Ambil Foto Tag</span></button>
+            <button type="button" class="s" id="btnScGal" style="padding:8px 10px;font-size:12px">${ICO.gallery}<span>Pilih Galeri</span></button>
+          </div>
+          <div class="photo-hint" style="margin-top:6px">Opsional: lampirkan foto form scrap yang sudah di-sign/stamp customer sebagai evidence.</div>`;
+        $('#btnScCam').onclick=()=>$('#inpScCam').click();
+        $('#btnScGal').onclick=()=>$('#inpScGal').click();
+      }
     };
-    toggleCertBox();
-    $('#us').onchange=toggleCertBox;
+    renderScPhotoWidget();
+
+    const handleScPhotoFile=async e=>{
+      const file=e.target.files && e.target.files[0];
+      if(!file)return;
+      try{
+        scPhotoData=await compressImage(file,1400,0.82);
+        renderScPhotoWidget();
+        toast('Evidence foto form scrap siap dilampirkan');
+      }catch(err){
+        toast(err.message,'error');
+      }finally{
+        e.target.value='';
+      }
+    };
+    $('#inpScCam').onchange=handleScPhotoFile;
+    $('#inpScGal').onchange=handleScPhotoFile;
+
+    const toggleStatusBoxes=()=>{
+      const selVal=$('#us').value;
+      const needCert=wasUnserv && selVal==='Serviceable';
+      const needScrap=wasUnserv && selVal==='Scrap';
+      $('#certBox').hidden=!needCert;
+      $('#scrapBox').hidden=!needScrap;
+      $('#unReqMark').hidden=!needScrap;
+      $('#un').placeholder=needScrap
+        ? 'Wajib diisi: alasan scrap sesuai instruksi customer'
+        : 'Catatan pergerakan (opsional)';
+    };
+    toggleStatusBoxes();
+    $('#us').onchange=toggleStatusBoxes;
 
     $('#ub').onclick=()=>run(async()=>{
       const newLoc=$('#ul').value.trim();
       if(!newLoc)throw new Error('Lokasi saat ini wajib dipilih');
       const newSt=$('#us').value;
       let cert=null;
+      let scrap=null;
+
       if(wasUnserv && newSt==='Serviceable'){
         const certFields=[
           ['rby','Removed/Inspected by (10)'],
@@ -2665,8 +2816,36 @@ function detail(bc, cioModeOnly=false){
           cert[k]=el.value.trim();
         }
       }
-      await api('track',{bc,loc:newLoc,st:newSt,note:$('#un').value,cert});
-      await load();toast('Update tersimpan');closeM();detail(bc,false);if(view==='list')listView();
+
+      if(wasUnserv && newSt==='Scrap'){
+        const scrapFields=[
+          ['scref','Customer Approval / Instruction Ref'],
+          ['scby','Scrap Authorized / Stated By'],
+          ['scdate','Tanggal Approval Scrap']
+        ];
+        scrap={scphoto:scPhotoData};
+        for(const [k,lbl] of scrapFields){
+          const el=$('#u_'+k);
+          if(!el || !String(el.value||'').trim()){
+            if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}
+            throw new Error(lbl+' wajib diisi untuk status Scrap');
+          }
+          scrap[k]=el.value.trim();
+        }
+        const noteEl=$('#un');
+        if(!noteEl || !noteEl.value.trim()){
+          if(noteEl){noteEl.scrollIntoView({behavior:'smooth',block:'center'});noteEl.focus()}
+          throw new Error('Catatan / Alasan Scrap wajib diisi');
+        }
+      }
+
+      await api('track',{bc,loc:newLoc,st:newSt,note:$('#un').value,cert,scrap});
+      await load();
+      toast('Update tersimpan');
+      closeM();
+      detail(bc,false);
+      if(view==='list')listView();
+      else if(view==='sum')sumView();
     });
     $('#ed').onclick=()=>{closeM();go('in',p)};
     $('#dl').onclick=async()=>{
@@ -2772,7 +2951,7 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
 function checkOutView(){
   const isPic=canCheckInOut();
   const selected=new Set();
-  const readyAll=parts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED');
+  const readyAll=parts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status));
   app.innerHTML=`
     ${renderHangarBarHtml(readyAll)}
     <div class=card>
@@ -2829,7 +3008,7 @@ function checkOutView(){
     coStatus=$('#fsCo').value;
     const q=coQuery.toLowerCase(),f=coStatus;
     return filterByHangarScope(parts).filter(p=>
-      p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' &&
+      p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status) &&
       (!f || (f==='AVAIL' ? !p.chk : p.chk==='CHECK-IN')) &&
       (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
     );
@@ -3054,6 +3233,8 @@ function checkOutView(){
       }else{
         detail(code, true);
       }
+    }else if(parts.some(p=>p.bc===code && isScrapSt(p.status))){
+      toast('Part '+code+' berstatus SCRAP dan tidak dapat di-Check-Out.');
     }else if(parts.some(p=>p.bc===code && p.chk==='INSTALLED')){
       toast('Part '+code+' sudah berstatus INSTALLED.');
     }else if(parts.some(p=>p.bc===code && p.chk==='CHECK-OUT')){
@@ -3517,19 +3698,25 @@ function getRemovedAgeDays(rdate){
 }
 
 function sumView(){
-  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
+  const isOk=isServSt;
+  const baseHangarParts=filterByHangarScope(parts);
+  const totalScrapInScope=baseHangarParts.filter(p=>isScrapSt(p.status)).length;
 
   app.innerHTML=`
     ${renderHangarBarHtml(parts)}
-    <div class="sub-tabs" role="tablist">
+    <div class="sub-tabs cols-3" role="tablist">
       <button type="button" id="tabSumOverview" class="${sumSub==='overview'?'active':''}">${ICO.chart}<span>Ringkasan Umum</span></button>
       <button type="button" id="tabSumOver7" class="${sumSub==='over7'?'active':''}">${ICO.list}<span>Removal &gt; 7 Hari</span></button>
+      <button type="button" id="tabSumScrap" class="${sumSub==='scrap'?'active':''}">${ICO.trash}<span>Scrap (${totalScrapInScope})</span></button>
     </div>
     <div id="sumWrap"></div>`;
 
   bindHangarBarEvents(()=>{
     over7Ac='';
     over7Loc='';
+    scrapAc='';
+    scrapLoc='';
+    scrapOwner='';
     sumView();
   });
 
@@ -3543,9 +3730,18 @@ function sumView(){
     sumSub='over7';
     sumView();
   };
+  $('#tabSumScrap').onclick=()=>{
+    if(sumSub==='scrap')return;
+    sumSub='scrap';
+    sumView();
+  };
 
   if(sumSub==='over7'){
     renderOver7View();
+    return;
+  }
+  if(sumSub==='scrap'){
+    renderScrapView();
     return;
   }
 
@@ -3556,6 +3752,7 @@ function sumView(){
           <option value="">Semua Status</option>
           <option value="Serviceable">Serviceable</option>
           <option value="Unserviceable">Un-Serviceable</option>
+          <option value="Scrap">Scrap</option>
         </select>
         <button type="button" class="s" id="sumRf" title="Muat Ulang Data">${ICO.refresh}</button>
         <button type="button" class="ex" id="sumExp">${ICO.download}<span>Export</span></button>
@@ -3566,24 +3763,29 @@ function sumView(){
   const renderSum=()=>{
     const baseParts=filterByHangarScope(parts);
     const stFilter=$('#sumSt').value;
-    const filtered=baseParts.filter(p=>!stFilter || isOk(p.status)===isOk(stFilter));
+    const matchStFilter=p=>!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
+    const filtered=baseParts.filter(matchStFilter);
 
     const total=filtered.length;
-    const serv=filtered.filter(p=>isOk(p.status)).length;
-    const unserv=total-serv;
+    const serv=filtered.filter(p=>isServSt(p.status)).length;
+    const scrapCnt=filtered.filter(p=>isScrapSt(p.status)).length;
+    const unserv=filtered.filter(p=>isUnservSt(p.status)).length;
     const pctServ=total?Math.round((serv/total)*100):0;
+    const pctUnserv=total?Math.round((unserv/total)*100):0;
+    const pctScrapScope=baseParts.length?Math.round((totalScrapInScope/baseParts.length)*100):0;
 
     const over7List=filtered.filter(p=>{
+      if(isScrapSt(p.status))return false;
       const age=getRemovedAgeDays(p.rdate);
       return age!==null && age>7;
     });
     const over7Count=over7List.length;
-    const over7Svc=over7List.filter(p=>isOk(p.status)).length;
+    const over7Svc=over7List.filter(p=>isServSt(p.status)).length;
     const over7Unsvc=over7Count-over7Svc;
 
     const chkOutList=filtered.filter(p=>p.chk==='CHECK-OUT');
     const chkOutCount=chkOutList.length;
-    const chkOutSvc=chkOutList.filter(p=>isOk(p.status)).length;
+    const chkOutSvc=chkOutList.filter(p=>isServSt(p.status)).length;
     const chkOutUnsvc=chkOutCount-chkOutSvc;
 
     const instList=filtered.filter(p=>p.chk==='INSTALLED');
@@ -3594,9 +3796,11 @@ function sumView(){
       const map=new Map();
       filtered.forEach(p=>{
         const key=fn(p)||'TIDAK DIKETAHUI';
-        if(!map.has(key))map.set(key,{name:key,ok:0,un:0,tot:0});
+        if(!map.has(key))map.set(key,{name:key,ok:0,un:0,sc:0,tot:0});
         const g=map.get(key);
-        if(isOk(p.status))g.ok++;else g.un++;
+        if(isServSt(p.status))g.ok++;
+        else if(isScrapSt(p.status))g.sc++;
+        else g.un++;
         g.tot++;
       });
       return Array.from(map.values()).sort((a,b)=>b.tot-a.tot);
@@ -3610,8 +3814,9 @@ function sumView(){
               <div class="sum-head">
                 <span class="sum-name">${esc(g.name)}</span>
                 <div class="sum-pills">
-                  ${stFilter!=='Unserviceable'?`<span class="pill-ok">${g.ok} SVC</span>`:''}
-                  ${stFilter!=='Serviceable'?`<span class="pill-un">${g.un} UNSVC</span>`:''}
+                  ${g.ok>0?`<span class="pill-ok">${g.ok} SVC</span>`:''}
+                  ${g.un>0?`<span class="pill-un">${g.un} UNSVC</span>`:''}
+                  ${g.sc>0?`<span class="pill-scrap">${g.sc} SCRAP</span>`:''}
                   <span class="pill-tot">${g.tot}</span>
                 </div>
               </div>
@@ -3633,7 +3838,7 @@ function sumView(){
         const key=String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI';
         if(!map.has(key))map.set(key,{name:key,ok:0,un:0,count:0,acTot:acTotMap.get(key)||0});
         const g=map.get(key);
-        if(isOk(p.status))g.ok++;else g.un++;
+        if(isServSt(p.status))g.ok++;else g.un++;
         g.count++;
       });
       return Array.from(map.values()).sort((a,b)=>b.count-a.count);
@@ -3681,7 +3886,7 @@ function sumView(){
         <div class="kpi-card un">
           <div class="kpi-lbl" title="Un-Serviceable">Unserviceable</div>
           <div class="kpi-val">${unserv}</div>
-          <div class="kpi-sub">${total?100-pctServ:0}% dari total</div>
+          <div class="kpi-sub">${pctUnserv}% dari total</div>
         </div>
         <div class="kpi-card orange" id="kpiOver7Card" style="cursor:pointer" title="Klik untuk melihat daftar part Removal > 7 hari">
           <div class="kpi-lbl" title="Date Removed/Inspected > 7 Hari">Removal &gt; 7 Hari</div>
@@ -3697,6 +3902,18 @@ function sumView(){
           <div class="kpi-lbl">Installed</div>
           <div class="kpi-val">${instCount}</div>
           <div class="kpi-sub">${pctInst}% dari total (${instCount}/${total})</div>
+        </div>
+      </div>
+      <div class="scrap-strip" id="scrapBannerBtn" role="button" tabindex="0" title="Buka Sub-Menu Detail Item Scrap">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <span class="badge scrap" style="font-size:12px;padding:4px 11px">UNSERVICEABLE SCRAP</span>
+          <div style="font-size:12.5px;color:#7f1d1d;line-height:1.35">
+            <b>Customer Stated / Beyond Economical Repair (BER)</b> &bull; ${pctScrapScope}% dari populasi ${esc(getHangarScopeLabel())}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+          <span style="font-size:20px;font-weight:800;color:var(--red-text);font-variant-numeric:tabular-nums">${totalScrapInScope} <small style="font-size:12px;font-weight:700">Part</small></span>
+          <span style="font-size:12px;font-weight:700;color:var(--red-text);background:#fff;padding:5px 10px;border-radius:8px;border:1px solid #fecaca">Detail Scrap &rsaquo;</span>
         </div>
       </div>
       <div class="card">
@@ -3720,8 +3937,12 @@ function sumView(){
         ${renderGroup(byDisc,'disc')}
       </div>`;
 
+    $('#scrapBannerBtn').onclick=()=>{
+      sumSub='scrap';
+      sumView();
+    };
     $('#kpiOver7Card').onclick=()=>{
-      over7Status=stFilter||'';
+      over7Status=stFilter==='Scrap'?'':(stFilter||'');
       over7Chk=[];
       sumSub='over7';
       sumView();
@@ -4227,6 +4448,338 @@ function renderOver7View(){
     });
     $('#btnExpOver7Xlsx').onclick=()=>triggerOver7Export('xlsx');
     $('#btnExpOver7Pdf').onclick=()=>triggerOver7Export('pdf');
+  };
+}
+
+function renderScrapView(){
+  const curHangar=getEffectiveHangarScope();
+  const baseScopeParts=filterByHangarScope(parts,curHangar);
+  const baseScrap=baseScopeParts.filter(p=>isScrapSt(p.status));
+
+  const acOpts=Array.from(new Set(baseScrap.map(p=>String(p.ac||'').trim().toUpperCase()).filter(Boolean))).sort();
+  const locOpts=Array.from(new Set(baseScrap.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
+  const ownerOpts=Array.from(new Set(baseScrap.map(p=>String(p.owner||'').trim().toUpperCase()).filter(Boolean))).sort();
+
+  if(scrapAc && !acOpts.includes(scrapAc))scrapAc='';
+  if(scrapLoc && !locOpts.includes(scrapLoc))scrapLoc='';
+  if(scrapOwner && !ownerOpts.includes(scrapOwner))scrapOwner='';
+
+  const totScrap=baseScrap.length;
+  const totQty=baseScrap.reduce((acc,p)=>acc+(parseInt(String(p.qty||'1').replace(/\D/g,''),10)||1),0);
+  const withEvidence=baseScrap.filter(p=>Boolean(p.scphoto)).length;
+  const withoutEvidence=totScrap-withEvidence;
+  const pctOfScope=baseScopeParts.length?Math.round((totScrap/baseScopeParts.length)*100):0;
+
+  const groupScrapBy=(fn)=>{
+    const map=new Map();
+    baseScrap.forEach(p=>{
+      const k=fn(p)||'TIDAK DIKETAHUI';
+      map.set(k,(map.get(k)||0)+1);
+    });
+    return Array.from(map.entries()).map(([name,cnt])=>({name,cnt})).sort((a,b)=>b.cnt-a.cnt);
+  };
+  const scrapByAc=groupScrapBy(p=>String(p.ac||'').trim().toUpperCase());
+  const scrapByOwner=groupScrapBy(p=>String(p.owner||'').trim().toUpperCase());
+  const scrapByLoc=groupScrapBy(p=>String(p.loc||'').trim().toUpperCase());
+
+  $('#sumWrap').innerHTML=`
+    <div class="kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px">
+      <div class="kpi-card scrap">
+        <div class="kpi-lbl">Total Item Scrap</div>
+        <div class="kpi-val">${totScrap} <small style="font-size:12px;font-weight:600;color:var(--muted)">(${totQty} Qty)</small></div>
+        <div class="kpi-sub">${pctOfScope}% dari ${baseScopeParts.length} part (${esc(getHangarScopeLabel(curHangar))})</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Evidence Tag Customer</div>
+        <div class="kpi-val">${withEvidence} <small style="font-size:12px;font-weight:600;color:var(--muted)">/ ${totScrap}</small></div>
+        <div class="kpi-sub">${withEvidence} berfoto tag &bull; ${withoutEvidence} ref saja</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Sebaran A/C &amp; Customer</div>
+        <div class="kpi-val">${scrapByAc.length} <small style="font-size:12px;font-weight:600;color:var(--muted)">A/C</small></div>
+        <div class="kpi-sub">${scrapByOwner.length} Owner &bull; ${scrapByLoc.length} Lokasi</div>
+      </div>
+      <div class="kpi-card scrap">
+        <div class="kpi-lbl">A/C Terbanyak Scrap</div>
+        <div class="kpi-val" style="font-size:17px">${scrapByAc[0]?esc(scrapByAc[0].name):'-'}</div>
+        <div class="kpi-sub">${scrapByAc[0]?scrapByAc[0].cnt+' item di-scrap':'Belum ada item scrap'}</div>
+      </div>
+    </div>
+
+    ${totScrap>0 ? `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px">
+        <div class="card" style="margin-bottom:0">
+          <h4><span>Scrap per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          ${scrapByAc.map(g=>{
+            const pct=Math.round((g.cnt/totScrap)*100);
+            return `
+              <div class="sum-row scrap-quick-filter" data-ftype="ac" data-fval="${esc(g.name)}" style="cursor:pointer">
+                <div class="sum-head">
+                  <span class="sum-name">${esc(g.name)}</span>
+                  <div class="sum-pills"><span class="pill-scrap">${g.cnt} SCRAP (${pct}%)</span></div>
+                </div>
+                <div class="prog-bar" style="background:#fee2e2"><div style="background:var(--red);height:100%;width:${pct}%"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h4><span>Scrap per Owner / Customer</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          ${scrapByOwner.map(g=>{
+            const pct=Math.round((g.cnt/totScrap)*100);
+            return `
+              <div class="sum-row scrap-quick-filter" data-ftype="owner" data-fval="${esc(g.name)}" style="cursor:pointer">
+                <div class="sum-head">
+                  <span class="sum-name">${esc(g.name)}</span>
+                  <div class="sum-pills"><span class="pill-scrap">${g.cnt} SCRAP (${pct}%)</span></div>
+                </div>
+                <div class="prog-bar" style="background:#fee2e2"><div style="background:var(--red);height:100%;width:${pct}%"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="card">
+      <div class="row">
+        <input id="qScrap" placeholder="CARI BARCODE / PN / SN / CUSTOMER REF / STATED BY" type="search" value="${esc(scrapQuery)}">
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <select id="fsScrapAc">
+          <option value="" ${scrapAc===''?'selected':''}>Semua A/C Reg</option>
+          ${acOpts.map(a=>`<option value="${esc(a)}" ${scrapAc===a?'selected':''}>${esc(a)}</option>`).join('')}
+        </select>
+        <select id="fsScrapOwner">
+          <option value="" ${scrapOwner===''?'selected':''}>Semua Owner</option>
+          ${ownerOpts.map(o=>`<option value="${esc(o)}" ${scrapOwner===o?'selected':''}>${esc(o)}</option>`).join('')}
+        </select>
+        <select id="fsScrapLoc">
+          <option value="" ${scrapLoc===''?'selected':''}>Semua Lokasi</option>
+          ${locOpts.map(l=>`<option value="${esc(l)}" ${scrapLoc===l?'selected':''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="row">
+        <button class="d" id="rstScrap" type="button" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class="s" id="rfScrap" type="button" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id="cntScrap" style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan Scrap">
+            <button type="button" id="scrapCards" class="${scrapMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="scrapTable" class="${scrapMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+          </div>
+          <button type="button" class="ex" id="btnExportScrap" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="scrapLs"></div>`;
+
+  let scrapPage=1;
+  const getFiltered=()=>{
+    scrapQuery=$('#qScrap').value;
+    scrapAc=$('#fsScrapAc').value;
+    scrapOwner=$('#fsScrapOwner').value;
+    scrapLoc=$('#fsScrapLoc').value;
+    const q=scrapQuery.toLowerCase();
+    return baseScrap.filter(p=>
+      (!scrapAc || String(p.ac||'').trim().toUpperCase()===scrapAc) &&
+      (!scrapOwner || String(p.owner||'').trim().toUpperCase()===scrapOwner) &&
+      (!scrapLoc || String(p.loc||'').trim().toUpperCase()===scrapLoc) &&
+      (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.owner,p.scref,p.scby,p.scdate,p.disc].join(' ').toLowerCase().includes(q))
+    );
+  };
+
+  const drawScrap=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(scrapPage>totalPages)scrapPage=totalPages;
+    const startIdx=(scrapPage-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
+
+    $('#cntScrap').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} item scrap`
+      : '0 item scrap';
+
+    const box=$('#scrapLs');
+    if(!total){
+      box.classList.remove('cards-grid');
+      box.innerHTML='<div class="card ctr">Belum ada item berstatus Scrap yang sesuai filter.</div>';
+      return;
+    }
+
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="scrapPgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="scrapPgPrev" ${scrapPage<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${scrapPage} / ${totalPages}</span>
+          <button type="button" class="s" id="scrapPgNext" ${scrapPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
+
+    box.classList.toggle('cards-grid', scrapMode==='cards');
+    if(scrapMode==='table'){
+      box.innerHTML=`
+        <div class="tbl-wrap">
+          <table class="part-tbl">
+            <thead>
+              <tr>
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Owner</th>
+                <th>Description</th>
+                <th>PN / SN</th>
+                <th>Lokasi</th>
+                <th>Customer Approval Ref</th>
+                <th>Stated By &amp; Date</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paged.map(p=>`
+                <tr class="row-item row-scrap" data-bc="${esc(p.bc)}">
+                  <td><b>${esc(p.bc)}</b></td>
+                  <td>${esc(p.ac)||'-'}</td>
+                  <td>${esc(p.owner)||'-'}</td>
+                  <td>${esc(p.desc)||'-'}</td>
+                  <td>${esc(p.pn)||'-'} / ${esc(p.sn)||'-'}</td>
+                  <td>${esc(p.loc)||'-'}</td>
+                  <td><b style="color:var(--red-text)">${esc(p.scref)||'-'}</b></td>
+                  <td style="white-space:nowrap">${esc(p.scby)||'-'}<br><small style="color:var(--muted)">${esc(fmtDateEn(p.scdate))||'-'}</small></td>
+                  <td>${p.scphoto?'<span class="badge ok">Foto Tag</span>':'<span class="badge del">Ref Only</span>'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>${pgHtml}`;
+    }else{
+      box.innerHTML=paged.map(p=>`
+        <div class="item scrap" data-bc="${esc(p.bc)}">
+          <div class=row>
+            <b>${esc(p.bc)}</b>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+              ${p.scphoto?'<span class="badge ok">Tag Photo</span>':''}
+              <span class="badge scrap">SCRAP</span>
+            </div>
+          </div>
+          <div>${esc(p.desc)||'-'}</div>
+          <div style="font-size:12px;color:var(--red-text);font-weight:600;margin-bottom:4px">
+            Ref: ${esc(p.scref)||'-'} &bull; By: ${esc(p.scby)||'-'} (${esc(fmtDateEn(p.scdate))||'-'})
+          </div>
+          <small>
+            <span>A/C: ${esc(p.ac)||'-'} | Owner: ${esc(p.owner)||'-'} | PN ${esc(p.pn)||'-'} | Loc: ${esc(p.loc)||'-'}</span>
+          </small>
+        </div>`).join('')+pgHtml;
+    }
+
+    $('#scrapPgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      scrapPage=1;
+      drawScrap();
+    };
+    $('#scrapPgPrev').onclick=()=>{if(scrapPage>1){scrapPage--;drawScrap();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#scrapPgNext').onclick=()=>{if(scrapPage<totalPages){scrapPage++;drawScrap();window.scrollTo({top:0,behavior:'smooth'})}};
+  };
+
+  drawScrap();
+  let searchTimer=null;
+  $('#qScrap').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{scrapPage=1;drawScrap()},120);
+  };
+  $('#fsScrapAc').onchange=()=>{scrapPage=1;drawScrap()};
+  $('#fsScrapOwner').onchange=()=>{scrapPage=1;drawScrap()};
+  $('#fsScrapLoc').onchange=()=>{scrapPage=1;drawScrap()};
+
+  $('#sumWrap').querySelectorAll('.scrap-quick-filter').forEach(row=>{
+    row.onclick=()=>{
+      const ft=row.dataset.ftype;
+      const fv=row.dataset.fval;
+      if(fv==='TIDAK DIKETAHUI')return;
+      if(ft==='ac'){scrapAc=fv;$('#fsScrapAc').value=fv;}
+      else if(ft==='owner'){scrapOwner=fv;$('#fsScrapOwner').value=fv;}
+      scrapPage=1;
+      drawScrap();
+      $('#scrapLs').scrollIntoView({behavior:'smooth',block:'start'});
+    };
+  });
+
+  $('#scrapCards').onclick=()=>{
+    scrapMode='cards';localStorage.setItem('scrapMode','cards');
+    $('#scrapCards').classList.add('active');$('#scrapTable').classList.remove('active');
+    drawScrap();
+  };
+  $('#scrapTable').onclick=()=>{
+    scrapMode='table';localStorage.setItem('scrapMode','table');
+    $('#scrapTable').classList.add('active');$('#scrapCards').classList.remove('active');
+    drawScrap();
+  };
+  $('#rstScrap').onclick=()=>{
+    scrapQuery='';
+    scrapAc='';
+    scrapOwner='';
+    scrapLoc='';
+    $('#qScrap').value='';
+    $('#fsScrapAc').value='';
+    $('#fsScrapOwner').value='';
+    $('#fsScrapLoc').value='';
+    scrapPage=1;
+    drawScrap();
+  };
+  $('#rfScrap').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#scrapLs').onclick=e=>{
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc);
+  };
+  $('#btnExportScrap').onclick=()=>{
+    const filtered=getFiltered();
+    if(!filtered.length){
+      toast('Tidak ada data Scrap yang sesuai filter untuk diexport');
+      return;
+    }
+    const labelParts=[
+      curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
+      'UNSERVICEABLE SCRAP',
+      scrapAc,
+      scrapOwner,
+      scrapLoc,
+      scrapQuery.trim()
+    ].filter(Boolean);
+    const filterLabel=labelParts.join(' - ').toUpperCase();
+
+    modal(`
+      <h3>Export Laporan Item Scrap</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+        Mengekspor <b>${filtered.length} item scrap</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
+      </p>
+      <label>Pilih Format Dokumen
+        <div class="fmt-grid">
+          <button type="button" class="ex" id="btnExpScrapXlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpScrapPdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+        </div>
+      </label>
+    `);
+    const triggerScrapExport=fmt=>run(async()=>{
+      const res=await api('export',{
+        loc:'SELECTED',
+        fmt,
+        bcs:filtered.map(p=>p.bc),
+        label:filterLabel
+      });
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      closeM();
+      toast('File '+res.fileName+' berhasil diunduh');
+    });
+    $('#btnExpScrapXlsx').onclick=()=>triggerScrapExport('xlsx');
+    $('#btnExpScrapPdf').onclick=()=>triggerScrapExport('pdf');
   };
 }
 
