@@ -1937,6 +1937,26 @@ function inView(p){
         el.value=data.status;
         markOcrField(el);
       }
+      // Koreksi A/C REG berdasarkan daftar registrasi aktif di hangar saat ini (misal JAI / PK-JAI -> ER-JAI)
+      if(acInput && acInput.value.trim()){
+        const rawAc=acInput.value.trim().toUpperCase().replace(/\s+/g,'');
+        const scopedParts=filterByHangarScope(parts);
+        const scopedRegs=Array.from(new Set(scopedParts.map(item=>String(item.ac||'').trim().toUpperCase()).filter(Boolean)));
+        const allRegs=Array.from(new Set(parts.map(item=>String(item.ac||'').trim().toUpperCase()).filter(Boolean)));
+        const pool=scopedRegs.length?scopedRegs:allRegs;
+        if(pool.length && !pool.includes(rawAc)){
+          const sfxMatch=rawAc.match(/^(?:[A-Z]{1,2}-)?([A-Z0-9]{3,5})$/);
+          const sfx=sfxMatch?sfxMatch[1]:'';
+          if(sfx.length>=3){
+            const hits=pool.filter(r=>r.endsWith('-'+sfx) || r===sfx);
+            if(hits.length===1){
+              acInput.value=hits[0];
+              markOcrField(acInput);
+            }
+          }
+        }
+      }
+
       // 1. Cek auto-fill Owner berdasarkan A/C REG dari database (ikut ditandai kuning OCR)
       const ownerFilledFromAc = (acInput && typeof acInput._autoFillOwner === 'function')
         ? acInput._autoFillOwner(true)
@@ -1962,7 +1982,7 @@ function inView(p){
     if(!file)return;
     run(async()=>{
       const compressedTag=await compressImage(file,1600,0.85);
-      const extracted=await api('ocr_tag',{image:compressedTag});
+      const extracted=await api('ocr_tag',{image:compressedTag,hangar:getEffectiveHangarScope()});
       const engine=applyOcrResult(extracted);
       const modelLabel=(extracted && extracted._ocrModel) || (engine==='drive'?'Google Drive OCR (Fallback)':'Gemini 3.5 Flash-Lite');
       if(engine==='drive'){
