@@ -1009,9 +1009,13 @@ function openExportModal(){
         ? (!statusVal || (statusVal==='AVAIL' ? !p.chk : p.chk==='CHECK-IN'))
         : (isCiView ? true : (!statusVal || isOk(p.status)===isOk(statusVal)));
       const matchChk=(view==='list' && chkVal)
-        ? (chkVal==='AVAIL' ? !p.chk : p.chk===chkVal)
+        ? (chkVal==='AVAIL'
+            ? !p.chk
+            : (chkVal.startsWith('CO:')
+                ? (p.chk==='CHECK-OUT' && String(p.coCat||'').trim().toUpperCase()===chkVal.slice(3))
+                : p.chk===chkVal))
         : true;
-      return matchSt && matchChk && (!qLow || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(qLow));
+      return matchSt && matchChk && (!qLow || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.coCat].join(' ').toLowerCase().includes(qLow));
     });
   }
 
@@ -1163,7 +1167,13 @@ function listView(){
           <option value="" ${listChk===''?'selected':''}>Semua Check Status</option>
           <option value="AVAIL" ${listChk==='AVAIL'?'selected':''}>Avail (Belum Check-In/Out)</option>
           <option value="CHECK-IN" ${listChk==='CHECK-IN'?'selected':''}>Check-In</option>
-          <option value="CHECK-OUT" ${listChk==='CHECK-OUT'?'selected':''}>Check-Out</option>
+          <option value="CHECK-OUT" ${listChk==='CHECK-OUT'?'selected':''}>Semua Check-Out</option>
+          ${Array.from(new Set([
+            ...coReasons.map(x=>String(x||'').trim().toUpperCase()),
+            ...parts.map(p=>String(p.coCat||'').trim().toUpperCase())
+          ].filter(Boolean))).sort().map(cat=>
+            `<option value="CO:${esc(cat)}" ${listChk==='CO:'+cat?'selected':''}>Check-Out: ${esc(cat)}</option>`
+          ).join('')}
           <option value="INSTALLED" ${listChk==='INSTALLED'?'selected':''}>Installed</option>
         </select>
       </div>
@@ -1210,9 +1220,16 @@ function listView(){
     const q=listQuery.toLowerCase(),f=listStatus,fc=listChk;
     return filterByHangarScope(parts).filter(p=>{
       const matchSt=!f || (f==='Serviceable'?isServSt(p.status):(f==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
+      const matchChk=!fc
+        ? true
+        : (fc==='AVAIL'
+            ? !p.chk
+            : (fc.startsWith('CO:')
+                ? (p.chk==='CHECK-OUT' && String(p.coCat||'').trim().toUpperCase()===fc.slice(3))
+                : p.chk===fc));
       return matchSt &&
-        (!fc||(fc==='AVAIL'?!p.chk:p.chk===fc)) &&
-        (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.scref].join(' ').toLowerCase().includes(q));
+        matchChk &&
+        (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.scref,p.coCat].join(' ').toLowerCase().includes(q));
     });
   };
 
@@ -1302,7 +1319,7 @@ function listView(){
                     <td>${esc(p.loc)||'-'}</td>
                     <td>
                       <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
-                      ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}</span>`:''}
+                      ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}${p.chk==='CHECK-OUT'&&p.coCat?' &bull; '+esc(p.coCat):''}</span>`:''}
                     </td>
                     <td>${esc(p.disc)||'-'}</td>
                   </tr>`;
@@ -1321,7 +1338,7 @@ function listView(){
                 <b>${esc(p.bc)}</b>
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-                ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:''}
+                ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}${p.chk==='CHECK-OUT'&&p.coCat?' &bull; '+esc(p.coCat):''}</span>`:''}
                 <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
               </div>
             </div>
