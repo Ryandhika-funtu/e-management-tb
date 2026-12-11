@@ -3936,7 +3936,7 @@ function admView(){
               <label style="flex:1;margin-bottom:0">Frekuensi Hari
                 <select id="emDays">
                   <option value="DAILY" ${state.daysMode==='DAILY'?'selected':''}>Setiap Hari</option>
-                  <option value="WEEKDAYS" ${state.daysMode==='WEEKDAYS'?'selected':''}>Senin - Jumat</option>
+                  <option value="WEEKDAYS" ${state.daysMode==='WEEKDAYS'?'selected':''}>Senin - Sabtu</option>
                 </select>
               </label>
             </div>
