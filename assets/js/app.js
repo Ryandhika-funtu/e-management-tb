@@ -4064,7 +4064,11 @@ function admView(){
       };
       const roleOrder={'admin':0,'pic-h1':1,'pic-h3':2,'pic':3,'user':4};
       const sortedUs=[...us].sort((a,b)=>{
-        if(a.s!==b.s)return a.s==='pending'?-1:1;
+        const stA=String(a.s||a.st||'').trim().toLowerCase();
+        const stB=String(b.s||b.st||'').trim().toLowerCase();
+        const pendA=stA!=='active' && stA!=='off';
+        const pendB=stB!=='active' && stB!=='off';
+        if(pendA!==pendB)return pendA?-1:1;
         const ra=roleOrder[a.r]??9, rb=roleOrder[b.r]??9;
         if(ra!==rb)return ra-rb;
         return String(a.n||'').localeCompare(String(b.n||''));
@@ -4078,17 +4082,20 @@ function admView(){
           ${sortedUs.map(u=>{
             const rLabel=roleLabels[u.r]||u.r;
             const rCls=roleClasses[u.r]||'role-user';
+            const rawSt=String(u.s||u.st||'pending').trim();
+            const stClean=rawSt.toLowerCase();
+            const isPending=stClean!=='active' && stClean!=='off';
             return `
-            <div class="u ${u.s==='pending'?'u-pending':''}">
+            <div class="u ${isPending?'u-pending':''}">
               <div class="u-info">
                 <div class="u-name">${esc(u.n)} (${esc(u.nip)})</div>
                 <div class="u-meta">
                   <span class="role-badge ${rCls}">${esc(rLabel)}</span>
-                  <span style="${u.s==='pending'?'color:var(--red-text);font-weight:700':''}">&bull; ${esc(u.s)}</span>
+                  <span style="${isPending?'color:var(--red-text);font-weight:700':''}">&bull; ${esc(rawSt)}</span>
                 </div>
               </div>
               <div class="a">
-                ${u.s==='pending'
+                ${isPending
                   ? `<button type="button" class="ex" data-a=approve data-nip="${esc(u.nip)}">${ICO.userCheck}<span>Setujui</span></button>
                      <button type="button" class="d" data-a=reject data-nip="${esc(u.nip)}">${ICO.userX}<span>Tolak</span></button>`
                   : `<select class="role-sel ${rCls}" data-nip="${esc(u.nip)}" aria-label="Ubah role ${esc(u.n)}">
