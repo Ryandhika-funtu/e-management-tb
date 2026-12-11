@@ -3962,6 +3962,12 @@ function admView(){
             <div id="listEmCc" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           </div>
 
+          <div class="row" style="margin-bottom:8px">
+            <button type="button" class="s" id="btnTestEmSelf" style="width:100%;background:#f0fdf4;color:#15803d;border-color:#bbf7d0">
+              <span>Test Kirim Sekarang (ryandhika.putra@gmf-aeroasia.co.id)</span>
+            </button>
+          </div>
+
           <div class="row" style="margin-bottom:0">
             <button type="button" class="s" id="btnSendEmNow" style="flex:1;background:#fff7ed;color:#c2410c;border-color:#fed7aa">
               <span>Kirim Sekarang</span>
@@ -4016,6 +4022,20 @@ function admView(){
         renderBadges();
         toast(enabled?'Jadwal auto-email aktif & tersimpan':'Pengaturan auto-email disimpan');
       });
+
+      $('#btnTestEmSelf').onclick=async()=>{
+        const targetTest='ryandhika.putra@gmf-aeroasia.co.id';
+        const ok=await askConfirm({
+          title:'Test Kirim ke Email Pribadi?',
+          msg:'Laporan (PDF & Excel) hanya akan dikirim ke '+targetTest+' tanpa mengubah daftar TO/CC yang sudah tersimpan. Lanjutkan?',
+          okText:'Ya, Kirim Test'
+        });
+        if(!ok)return;
+        run(async()=>{
+          const res=await api('send_email_test',{email:targetTest});
+          toast('Test email terkirim ke '+targetTest+' ('+(res.attachedCount||0)+' file terlampir)');
+        });
+      };
 
       $('#btnSendEmNow').onclick=async()=>{
         if(state.to.length===0){
