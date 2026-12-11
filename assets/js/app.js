@@ -88,12 +88,12 @@ function toIsoInputDate(raw){
   if(!dt)return '';
   return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 }
-let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumSub='overview',over7Mode=localStorage.getItem('over7Mode')||'table',over7Query='',over7Status='',over7Chk=[],over7Ac='',over7Loc='',scrapMode=localStorage.getItem('scrapMode')||'table',scrapQuery='',scrapAc='',scrapLoc='',scrapOwner='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
+let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),coReasons=JSON.parse(localStorage.getItem('cache_co_reasons')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumAcFilter='',sumSub='overview',over3Mode=localStorage.getItem('over3Mode')||'table',over3Query='',over3Chk=[],over3Loc='',scrapMode=localStorage.getItem('scrapMode')||'table',scrapQuery='',scrapLoc='',scrapOwner='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
 
 const isServSt=st=>/^serviceable$/i.test(String(st||'').trim());
-const isScrapSt=st=>/^scrap$/i.test(String(st||'').trim());
+const isScrapSt=st=>/^(?:scrap|scrap\s*\/\s*condemned|condemned)$/i.test(String(st||'').trim());
 const isUnservSt=st=>!isServSt(st) && !isScrapSt(st);
-const getStatusLabel=st=>isServSt(st)?'Serviceable':(isScrapSt(st)?'Scrap':'Un-Serviceable');
+const getStatusLabel=st=>isServSt(st)?'Serviceable':(isScrapSt(st)?'Scrap/Condemned':'Un-Serviceable');
 const getStatusShort=st=>isServSt(st)?'SVC':(isScrapSt(st)?'SCRAP':'UNSVC');
 const getStatusBadgeCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
 const getStatusRowCls=st=>isServSt(st)?'row-ok':(isScrapSt(st)?'row-scrap':'row-un');
@@ -213,6 +213,7 @@ const saveLocalCache=()=>{
     localStorage.setItem('cache_parts',JSON.stringify(parts));
     localStorage.setItem('cache_locs',JSON.stringify(locations));
     localStorage.setItem('cache_owners',JSON.stringify(owners));
+    localStorage.setItem('cache_co_reasons',JSON.stringify(coReasons));
     localStorage.setItem('cache_ac_owners',JSON.stringify(acOwnerMap));
   }catch(e){}
 };
@@ -229,11 +230,12 @@ const load=async()=>{
     parts=pfx?rawParts.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith(pfx)):rawParts;
     locations=pfx?rawLocs.filter(l=>String(l||'').trim().toUpperCase().startsWith(pfx)):rawLocs;
     owners=res.owners||[];
+    if(Array.isArray(res.coReasons))coReasons=res.coReasons;
   }
   saveLocalCache();
 };
 
-function logout(q){tok=null;me=null;parts=[];locations=[];owners=[];acOwnerMap={};localStorage.removeItem('tok');localStorage.removeItem('me');localStorage.removeItem('cache_parts');localStorage.removeItem('cache_locs');localStorage.removeItem('cache_owners');localStorage.removeItem('cache_ac_owners');hdr();nav();authView();if(q)toast('Sesi habis, silakan login ulang')}
+function logout(q){tok=null;me=null;parts=[];locations=[];owners=[];coReasons=[];acOwnerMap={};localStorage.removeItem('tok');localStorage.removeItem('me');localStorage.removeItem('cache_parts');localStorage.removeItem('cache_locs');localStorage.removeItem('cache_owners');localStorage.removeItem('cache_co_reasons');localStorage.removeItem('cache_ac_owners');hdr();nav();authView();if(q)toast('Sesi habis, silakan login ulang')}
 
 function hdr(){
   $('#who').textContent=me?me.n+' ('+me.nip+')':'';
@@ -1436,38 +1438,241 @@ function listView(){
 function formatTrackStatus(st){
   if(st==='Serviceable')return 'Serviceable';
   if(st==='Unserviceable')return 'Un-Serviceable';
-  if(st==='Scrap')return 'Scrap';
+  if(isScrapSt(st))return 'Scrap/Condemned';
   return st || '-';
+}
+
+function buildCheckOutCategoryOptions(selectedVal=''){
+  const sel=String(selectedVal||'').trim().toUpperCase();
+  const list=Array.from(new Set(coReasons.map(x=>String(x||'').trim().toUpperCase()).filter(Boolean)));
+  if(sel && !list.includes(sel))list.unshift(sel);
+  return '<option value="">-- Pilih Kategori Check-Out --</option>'
+    +list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+}
+
+function ensureCoReasonsLoaded(selectEl){
+  api('co_reasons').then(list=>{
+    if(Array.isArray(list)){
+      coReasons=list;
+      saveLocalCache();
+      if(selectEl){
+        const cur=selectEl.value;
+        selectEl.innerHTML=buildCheckOutCategoryOptions(cur);
+        if(cur)selectEl.value=cur;
+      }
+    }
+  }).catch(()=>{});
 }
 
 function triggerCheckInOutAction(bc, currentChk, afterSuccess, forcedAction){
   const isCheckedOut = currentChk==='CHECK-OUT';
   const nextAction = forcedAction || (isCheckedOut ? 'CHECK-IN' : 'CHECK-OUT');
   const isInstall = nextAction==='INSTALLED';
+  const isCheckOut = nextAction==='CHECK-OUT';
   const actionLabel = isInstall ? 'Declare as Installed' : (nextAction==='CHECK-IN' ? 'Check-In' : 'Check-Out');
-  askPrompt({
-    title: actionLabel + ' (' + bc + ')',
-    msg: isInstall
-      ? 'Konfirmasi bahwa part ini telah terpasang (INSTALLED) pada pesawat. Item akan hilang dari daftar Check-Out & Check-In.'
-      : (nextAction==='CHECK-IN'
-          ? 'Konfirmasi pengembalian (Check-In) part ini ke penyimpanan.'
-          : 'Konfirmasi pengeluaran (Check-Out) part ini dari penyimpanan.'),
-    label: 'Reason ' + actionLabel,
-    placeholder: isInstall
-      ? 'Contoh: INSTALLED ON PK-GIE / WO 80012345'
-      : (nextAction==='CHECK-IN'
-          ? 'Contoh: SELESAI PENGERJAAN / DIKEMBALIKAN KE RACK'
-          : 'Contoh: DIPINJAM UNTUK PENGERJAAN DI HANGAR 4'),
-    okText: 'Simpan ' + actionLabel
-  }).then(reason=>{
-    if(!reason)return;
+
+  if(!isCheckOut){
+    askPrompt({
+      title: actionLabel + ' (' + bc + ')',
+      msg: isInstall
+        ? 'Konfirmasi bahwa part ini telah terpasang (INSTALLED) pada pesawat. Item akan hilang dari daftar Check-Out & Check-In.'
+        : 'Konfirmasi pengembalian (Check-In) part ini ke penyimpanan.',
+      label: 'Reason ' + actionLabel,
+      placeholder: isInstall
+        ? 'Contoh: INSTALLED ON PK-GIE / WO 80012345'
+        : 'Contoh: SELESAI PENGERJAAN / DIKEMBALIKAN KE RACK',
+      okText: 'Simpan ' + actionLabel
+    }).then(reason=>{
+      if(!reason)return;
+      run(async()=>{
+        await api('checkinout',{bc,action:nextAction,reason});
+        await load();
+        toast('Status ' + (isInstall?'INSTALLED':actionLabel) + ' berhasil disimpan');
+        if(typeof afterSuccess==='function')afterSuccess();
+      });
+    });
+    return;
+  }
+
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0;font-size:15.5px">Check-Out (${esc(bc)})</h3>
+        <button type="button" class="s" id="coSingleClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12.5px;color:#475569;margin:0 0 12px;line-height:1.5">
+        Pilih kategori tujuan Check-Out terlebih dahulu sebelum mengisi Reason Check-Out.
+      </p>
+      <label>Kategori Check-Out <span style="color:var(--red)">*</span>
+        <select id="coSingleCat">${buildCheckOutCategoryOptions('')}</select>
+      </label>
+      <label>Reason Check-Out <span style="color:var(--red)">*</span>
+        <textarea id="coSingleReason" rows="3" placeholder="Contoh: DIPINJAM UNTUK PENGERJAAN DI HANGAR 1"></textarea>
+      </label>
+      <div class="row" style="margin:14px 0 0">
+        <button type="button" class="s" id="coSingleCancel" style="flex:1">Batal</button>
+        <button type="button" class="p" id="coSingleSave" style="flex:1;padding:10px 14px">Simpan Check-Out</button>
+      </div>
+    </div>`;
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
+  ensureCoReasonsLoaded($('#coSingleCat'));
+  $('#coSingleClose').onclick=closeSub;
+  $('#coSingleCancel').onclick=closeSub;
+  $('#coSingleSave').onclick=()=>{
+    const category=$('#coSingleCat').value.trim();
+    const reason=$('#coSingleReason').value.trim();
+    if(!category){
+      $('#coSingleCat').focus();
+      toast('Kategori Check-Out wajib dipilih terlebih dahulu');
+      return;
+    }
+    if(!reason){
+      $('#coSingleReason').focus();
+      toast('Reason Check-Out wajib diisi');
+      return;
+    }
     run(async()=>{
-      await api('checkinout',{bc,action:nextAction,reason});
+      await api('checkinout',{bc,action:'CHECK-OUT',category,reason});
       await load();
-      toast('Status ' + (isInstall?'INSTALLED':actionLabel) + ' berhasil disimpan');
+      closeSub();
+      toast('Status Check-Out berhasil disimpan');
       if(typeof afterSuccess==='function')afterSuccess();
     });
-  });
+  };
+  requestAnimationFrame(()=>$('#coSingleCat').focus());
+}
+
+function triggerScrapCondemnedAction(bc, afterSuccess){
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
+
+  let scPhotoData='';
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true" style="max-width:440px;max-height:90vh;overflow-y:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0;font-size:15.5px;color:var(--red-text)">Scrap/Condemned (${esc(bc)})</h3>
+        <button type="button" class="s" id="scActClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12px;color:#7f1d1d;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px;margin:0 0 12px;line-height:1.45">
+        Status <b>Scrap/Condemned</b> bersifat permanen atas persetujuan Customer. Lengkapi seluruh bukti dan catatan di bawah ini.
+      </p>
+      <div style="margin-bottom:12px">
+        <div style="font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px">
+          Foto Tag (Take / Upload) <span style="color:var(--red)">*</span>
+        </div>
+        <input type="file" id="inpScActCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="inpScActGal" accept="image/*" hidden>
+        <div class="photo-box" id="scActPhotoBox" style="padding:10px"></div>
+      </div>
+      <label>Authorized by (Nama Customer) <span style="color:var(--red)">*</span>
+        <input id="scActBy" type="text" placeholder="Contoh: MR. JOHN DOE (KLM REP)">
+      </label>
+      <label>Tanggal Approval Scrap <span style="color:var(--red)">*</span>
+        <input id="scActDate" type="date">
+      </label>
+      <label>Catatan / Reason <span style="color:var(--red)">*</span>
+        <textarea id="scActReason" rows="3" placeholder="Wajib diisi: alasan scrap/condemned sesuai instruksi customer"></textarea>
+      </label>
+      <div class="row" style="margin:14px 0 0">
+        <button type="button" class="s" id="scActCancel" style="flex:1">Batal</button>
+        <button type="button" class="d" id="scActSave" style="flex:1;padding:10px 14px;font-weight:700">
+          ${ICO.trash}<span>Simpan Scrap/Condemned</span>
+        </button>
+      </div>
+    </div>`;
+
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
+
+  const renderScActPhoto=(highlightMissing=false)=>{
+    const box=$('#scActPhotoBox');
+    if(!box)return;
+    box.classList.toggle('missing', Boolean(highlightMissing && !scPhotoData));
+    if(scPhotoData){
+      box.innerHTML=`
+        <div class="photo-preview" style="margin-bottom:8px">
+          <img src="${esc(scPhotoData)}" alt="Preview Foto Tag Scrap">
+        </div>
+        <div class="photo-actions">
+          <button type="button" class="s" id="btnScActCam" style="padding:7px 10px;font-size:12px">${ICO.camera}<span>Foto Ulang</span></button>
+          <button type="button" class="d" id="btnScActDel" style="padding:7px 10px;font-size:12px">${ICO.trash}<span>Hapus Foto</span></button>
+        </div>`;
+      $('#btnScActCam').onclick=()=>$('#inpScActCam').click();
+      $('#btnScActDel').onclick=()=>{scPhotoData='';renderScActPhoto(true)};
+    }else{
+      box.innerHTML=`
+        <div class="photo-actions">
+          <button type="button" class="s" id="btnScActCam" style="padding:8px 10px;font-size:12px">${ICO.camera}<span>Ambil Foto</span></button>
+          <button type="button" class="s" id="btnScActGal" style="padding:8px 10px;font-size:12px">${ICO.gallery}<span>Upload Galeri</span></button>
+        </div>
+        <div class="photo-hint" style="margin-top:6px">Wajib mengambil foto tag atau mengunggah evidence persetujuan scrap.</div>`;
+      $('#btnScActCam').onclick=()=>$('#inpScActCam').click();
+      $('#btnScActGal').onclick=()=>$('#inpScActGal').click();
+    }
+  };
+  renderScActPhoto(false);
+
+  const handleScFile=async e=>{
+    const file=e.target.files && e.target.files[0];
+    if(!file)return;
+    try{
+      scPhotoData=await compressImage(file,1400,0.82);
+      renderScActPhoto(false);
+      toast('Foto tag scrap siap disimpan');
+    }catch(err){
+      toast(err.message,'error');
+    }finally{
+      e.target.value='';
+    }
+  };
+  $('#inpScActCam').onchange=handleScFile;
+  $('#inpScActGal').onchange=handleScFile;
+  $('#scActClose').onclick=closeSub;
+  $('#scActCancel').onclick=closeSub;
+
+  $('#scActSave').onclick=()=>{
+    const scby=$('#scActBy').value.trim();
+    const scdate=$('#scActDate').value.trim();
+    const reason=$('#scActReason').value.trim();
+    if(!scPhotoData){
+      renderScActPhoto(true);
+      $('#scActPhotoBox').scrollIntoView({behavior:'smooth',block:'center'});
+      toast('Foto Tag wajib diambil atau diupload terlebih dahulu');
+      return;
+    }
+    if(!scby){
+      $('#scActBy').focus();
+      toast('Authorized by (Nama Customer) wajib diisi');
+      return;
+    }
+    if(!scdate){
+      $('#scActDate').focus();
+      toast('Tanggal Approval Scrap wajib diisi');
+      return;
+    }
+    if(!reason){
+      $('#scActReason').focus();
+      toast('Catatan / Reason wajib diisi');
+      return;
+    }
+    run(async()=>{
+      await api('scrap_part',{bc,scphoto:scPhotoData,scby,scdate,reason});
+      await load();
+      closeSub();
+      toast('Part '+bc+' berhasil ditetapkan sebagai Scrap/Condemned');
+      if(typeof afterSuccess==='function')afterSuccess();
+    });
+  };
+  requestAnimationFrame(()=>$('#scActBy').focus());
 }
 
 function renderTimelineHtml(tl){
@@ -1506,16 +1711,16 @@ function detail(bc, cioModeOnly=false){
 
     ${isScrap ? `
       <div style="background:#fef2f2;border:1px solid #fca5a5;border-left:4px solid var(--red);border-radius:10px;padding:11px 12px;margin:12px 0">
-        <div style="font-size:11.5px;font-weight:700;color:var(--red-text);text-transform:uppercase;margin-bottom:6px">Status Final: SCRAP (Disetujui Customer)</div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--red-text);text-transform:uppercase;margin-bottom:6px">Status Final: SCRAP / CONDEMNED</div>
         <dl style="margin:0;background:#fff">
-          <dt>Customer Approval Ref</dt><dd>${esc(p.scref)||'-'}</dd>
-          <dt>Authorized / Stated By</dt><dd>${esc(p.scby)||'-'}</dd>
+          <dt>Authorized By (Customer)</dt><dd>${esc(p.scby)||'-'}</dd>
           <dt>Tanggal Approval Scrap</dt><dd>${esc(fmtDateEn(p.scdate))||'-'}</dd>
+          ${p.scref?`<dt>Catatan / Reason</dt><dd>${esc(p.scref)}</dd>`:''}
         </dl>
         ${p.scphoto ? `
           <div style="margin-top:10px">
-            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:5px">Evidence Foto Form Scrap (Signed/Stamped):</div>
-            <div class="detail-photo" id="zoomScPhoto" style="margin:0"><img src="${esc(thumbScPhoto)}" loading="lazy" alt="Foto Form Scrap ${esc(p.bc)}"></div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:5px">Evidence Foto Tag Scrap:</div>
+            <div class="detail-photo" id="zoomScPhoto" style="margin:0"><img src="${esc(thumbScPhoto)}" loading="lazy" alt="Foto Tag Scrap ${esc(p.bc)}"></div>
           </div>
         ` : ''}
       </div>
@@ -1540,9 +1745,14 @@ function detail(bc, cioModeOnly=false){
             </button>
           </div>
         ` : `
-          <button type="button" class="p" id="btnCioAction" style="width:100%">
-            ${ICO.chkOut}<span>${nextCioLabel} Part Ini</span>
-          </button>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="p" id="btnCioAction" style="width:100%">
+              ${ICO.chkOut}<span>${nextCioLabel} Part Ini</span>
+            </button>
+            <button type="button" class="d" id="btnScrapPartAction" style="width:100%;padding:10px 14px;font-weight:700">
+              ${ICO.trash}<span>Scrap/Condemned Part Ini</span>
+            </button>
+          </div>
         `)}
       </div>
     ` : `
@@ -1556,50 +1766,25 @@ function detail(bc, cioModeOnly=false){
           </button>
         </div>
       ` : ''}
-      <h4 style="margin-top:12px">Update lokasi / status</h4>
-      <label>Lokasi saat ini<div class="row" style="margin-bottom:0"><select id=ul>${buildLocationOptions(p.loc)}</select><button type="button" class="s" id="ul_add" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>
-      <label>Status
-        <select id=us ${isScrap?'disabled':''}>
-          ${isScrap
-            ? '<option value="Scrap" selected>Scrap (Final)</option>'
-            : `<option value="Unserviceable" ${wasUnserv?'selected':''}>Unserviceable</option>
-               <option value="Serviceable" ${isServSt(p.status)?'selected':''}>Serviceable</option>
-               ${wasUnserv?'<option value="Scrap">Scrap (Customer Stated / BER)</option>':''}`
-          }
-        </select>
-      </label>
-      <div id="certBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px" hidden>
-        <h4 style="margin-bottom:10px"><span>Pengesahan (Wajib untuk Serviceable)</span><span class="req-badge">Wajib</span></h4>
-        <label>Removed/Inspected by (10) <span style="color:var(--red)">*</span><input id="u_rby" type="text" value="${esc(p.rby||'')}"></label>
-        <label>Date (11) <span style="color:var(--red)">*</span><input id="u_rdate" type="date" value="${esc(toIsoInputDate(p.rdate))}"></label>
-        <label>Declared Serviceable by (12) <span style="color:var(--red)">*</span><input id="u_dby" type="text" value="${esc(p.dby||'')}"></label>
-        <label style="margin-bottom:0">Date (13) <span style="color:var(--red)">*</span><input id="u_ddate" type="date" value="${esc(toIsoInputDate(p.ddate))}"></label>
-      </div>
-      <div id="scrapBox" style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:12px;margin-bottom:12px" hidden>
-        <h4 style="margin-bottom:8px;border-left-color:var(--red);color:var(--red-text)"><span>Persetujuan Scrap Customer</span><span class="req-badge">Wajib</span></h4>
-        <p style="font-size:12px;color:#7f1d1d;margin:0 0 10px;line-height:1.4">
-          Status <b>Scrap</b> bersifat permanen untuk part Unserviceable yang telah di-state oleh customer agar dihancurkan (tidak di-repair).
-        </p>
-        <label>Customer Approval / Instruction Ref <span style="color:var(--red)">*</span>
-          <input id="u_scref" type="text" placeholder="Contoh: EMAIL KLM / MEMO BER NO. 123/2026" value="${esc(p.scref||'')}">
+      ${isScrap ? '' : `
+        <h4 style="margin-top:12px">Update lokasi / status</h4>
+        <label>Lokasi saat ini<div class="row" style="margin-bottom:0"><select id=ul>${buildLocationOptions(p.loc)}</select><button type="button" class="s" id="ul_add" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>
+        <label>Status
+          <select id=us>
+            <option value="Unserviceable" ${wasUnserv?'selected':''}>Unserviceable</option>
+            <option value="Serviceable" ${isServSt(p.status)?'selected':''}>Serviceable</option>
+          </select>
         </label>
-        <label>Scrap Authorized / Stated By (Customer / PIC) <span style="color:var(--red)">*</span>
-          <input id="u_scby" type="text" placeholder="Contoh: MR. JOHN DOE (KLM REP) / 583453" value="${esc(p.scby||'')}">
-        </label>
-        <label>Tanggal Approval Scrap <span style="color:var(--red)">*</span>
-          <input id="u_scdate" type="date" value="${esc(toIsoInputDate(p.scdate))}">
-        </label>
-        <div style="margin-top:10px">
-          <div style="font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px">
-            Foto Form Scrap (Sign/Stamp Customer) <span style="font-weight:500;color:var(--muted)">(Opsional)</span>
-          </div>
-          <input type="file" id="inpScCam" accept="image/*" capture="environment" hidden>
-          <input type="file" id="inpScGal" accept="image/*" hidden>
-          <div class="photo-box" id="scPhotoWidget" style="padding:10px"></div>
+        <div id="certBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px" hidden>
+          <h4 style="margin-bottom:10px"><span>Pengesahan (Wajib untuk Serviceable)</span><span class="req-badge">Wajib</span></h4>
+          <label>Removed/Inspected by (10) <span style="color:var(--red)">*</span><input id="u_rby" type="text" value="${esc(p.rby||'')}"></label>
+          <label>Date (11) <span style="color:var(--red)">*</span><input id="u_rdate" type="date" value="${esc(toIsoInputDate(p.rdate))}"></label>
+          <label>Declared Serviceable by (12) <span style="color:var(--red)">*</span><input id="u_dby" type="text" value="${esc(p.dby||'')}"></label>
+          <label style="margin-bottom:0">Date (13) <span style="color:var(--red)">*</span><input id="u_ddate" type="date" value="${esc(toIsoInputDate(p.ddate))}"></label>
         </div>
-      </div>
-      <label id="unLbl">Catatan <span id="unReqMark" style="color:var(--red)" hidden>*</span><input id=un placeholder="Catatan pergerakan / alasan scrap"></label>
-      <button class=p id=ub>Simpan update</button>
+        <label id="unLbl">Catatan <input id=un placeholder="Catatan pergerakan (opsional)"></label>
+        <button class=p id=ub>Simpan update</button>
+      `}
     `)}
 
     <h4 style="margin-top:14px">Riwayat pergerakan</h4>
@@ -1610,7 +1795,7 @@ function detail(bc, cioModeOnly=false){
 
     ${(!isPic || cioModeOnly) ? '' : `
       <div class=row style="margin-top:12px">
-        <button class=s id=ed type=button style="flex:1">${ICO.edit}<span>Edit</span></button>
+        ${isScrap ? '' : `<button class=s id=ed type=button style="flex:1">${ICO.edit}<span>Edit</span></button>`}
         <button class=d id=dl type=button style="flex:1">${ICO.trash}<span>Hapus</span></button>
       </div>
     `}`);
@@ -1630,10 +1815,14 @@ function detail(bc, cioModeOnly=false){
     if(view==='list'){detail(bc,false);listView();}
     else if(view==='co')checkOutView();
     else if(view==='ci')checkInView();
+    else if(view==='sum')sumView();
     else detail(bc, cioModeOnly);
   };
   if($('#btnCioAction')){
     $('#btnCioAction').onclick=()=>triggerCheckInOutAction(bc, p.chk, onCioDone);
+  }
+  if($('#btnScrapPartAction')){
+    $('#btnScrapPartAction').onclick=()=>triggerScrapCondemnedAction(bc, onCioDone);
   }
   if($('#btnInstAction')){
     $('#btnInstAction').onclick=()=>triggerCheckInOutAction(bc, p.chk, onCioDone, 'INSTALLED');
@@ -1643,121 +1832,50 @@ function detail(bc, cioModeOnly=false){
   }
 
   if(isPic && !cioModeOnly){
-    $('#ul_add').onclick=()=>promptAddLocation($('#ul'));
-    let scPhotoData='';
-    const renderScPhotoWidget=()=>{
-      const box=$('#scPhotoWidget');
-      if(!box)return;
-      if(scPhotoData){
-        box.innerHTML=`
-          <div class="photo-preview" style="margin-bottom:8px">
-            <img src="${esc(scPhotoData)}" alt="Preview Form Scrap">
-          </div>
-          <div class="photo-actions">
-            <button type="button" class="s" id="btnScCam" style="padding:7px 10px;font-size:12px">${ICO.camera}<span>Foto Ulang</span></button>
-            <button type="button" class="d" id="btnScDel" style="padding:7px 10px;font-size:12px">${ICO.trash}<span>Hapus Foto</span></button>
-          </div>`;
-        $('#btnScCam').onclick=()=>$('#inpScCam').click();
-        $('#btnScDel').onclick=()=>{scPhotoData='';renderScPhotoWidget()};
-      }else{
-        box.innerHTML=`
-          <div class="photo-actions">
-            <button type="button" class="s" id="btnScCam" style="padding:8px 10px;font-size:12px">${ICO.camera}<span>Ambil Foto Tag</span></button>
-            <button type="button" class="s" id="btnScGal" style="padding:8px 10px;font-size:12px">${ICO.gallery}<span>Pilih Galeri</span></button>
-          </div>
-          <div class="photo-hint" style="margin-top:6px">Opsional: lampirkan foto form scrap yang sudah di-sign/stamp customer sebagai evidence.</div>`;
-        $('#btnScCam').onclick=()=>$('#inpScCam').click();
-        $('#btnScGal').onclick=()=>$('#inpScGal').click();
-      }
-    };
-    renderScPhotoWidget();
+    if(!isScrap){
+      $('#ul_add').onclick=()=>promptAddLocation($('#ul'));
+      const toggleStatusBoxes=()=>{
+        const selVal=$('#us').value;
+        const needCert=wasUnserv && selVal==='Serviceable';
+        $('#certBox').hidden=!needCert;
+      };
+      toggleStatusBoxes();
+      $('#us').onchange=toggleStatusBoxes;
 
-    const handleScPhotoFile=async e=>{
-      const file=e.target.files && e.target.files[0];
-      if(!file)return;
-      try{
-        scPhotoData=await compressImage(file,1400,0.82);
-        renderScPhotoWidget();
-        toast('Evidence foto form scrap siap dilampirkan');
-      }catch(err){
-        toast(err.message,'error');
-      }finally{
-        e.target.value='';
-      }
-    };
-    $('#inpScCam').onchange=handleScPhotoFile;
-    $('#inpScGal').onchange=handleScPhotoFile;
+      $('#ub').onclick=()=>run(async()=>{
+        const newLoc=$('#ul').value.trim();
+        if(!newLoc)throw new Error('Lokasi saat ini wajib dipilih');
+        const newSt=$('#us').value;
+        let cert=null;
 
-    const toggleStatusBoxes=()=>{
-      const selVal=$('#us').value;
-      const needCert=wasUnserv && selVal==='Serviceable';
-      const needScrap=wasUnserv && selVal==='Scrap';
-      $('#certBox').hidden=!needCert;
-      $('#scrapBox').hidden=!needScrap;
-      $('#unReqMark').hidden=!needScrap;
-      $('#un').placeholder=needScrap
-        ? 'Wajib diisi: alasan scrap sesuai instruksi customer'
-        : 'Catatan pergerakan (opsional)';
-    };
-    toggleStatusBoxes();
-    $('#us').onchange=toggleStatusBoxes;
-
-    $('#ub').onclick=()=>run(async()=>{
-      const newLoc=$('#ul').value.trim();
-      if(!newLoc)throw new Error('Lokasi saat ini wajib dipilih');
-      const newSt=$('#us').value;
-      let cert=null;
-      let scrap=null;
-
-      if(wasUnserv && newSt==='Serviceable'){
-        const certFields=[
-          ['rby','Removed/Inspected by (10)'],
-          ['rdate','Date (11)'],
-          ['dby','Declared Serviceable by (12)'],
-          ['ddate','Date (13)']
-        ];
-        cert={};
-        for(const [k,lbl] of certFields){
-          const el=$('#u_'+k);
-          if(!el || !String(el.value||'').trim()){
-            if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}
-            throw new Error(lbl+' wajib diisi saat mengubah status menjadi Serviceable');
+        if(wasUnserv && newSt==='Serviceable'){
+          const certFields=[
+            ['rby','Removed/Inspected by (10)'],
+            ['rdate','Date (11)'],
+            ['dby','Declared Serviceable by (12)'],
+            ['ddate','Date (13)']
+          ];
+          cert={};
+          for(const [k,lbl] of certFields){
+            const el=$('#u_'+k);
+            if(!el || !String(el.value||'').trim()){
+              if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}
+              throw new Error(lbl+' wajib diisi saat mengubah status menjadi Serviceable');
+            }
+            cert[k]=el.value.trim();
           }
-          cert[k]=el.value.trim();
         }
-      }
 
-      if(wasUnserv && newSt==='Scrap'){
-        const scrapFields=[
-          ['scref','Customer Approval / Instruction Ref'],
-          ['scby','Scrap Authorized / Stated By'],
-          ['scdate','Tanggal Approval Scrap']
-        ];
-        scrap={scphoto:scPhotoData};
-        for(const [k,lbl] of scrapFields){
-          const el=$('#u_'+k);
-          if(!el || !String(el.value||'').trim()){
-            if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}
-            throw new Error(lbl+' wajib diisi untuk status Scrap');
-          }
-          scrap[k]=el.value.trim();
-        }
-        const noteEl=$('#un');
-        if(!noteEl || !noteEl.value.trim()){
-          if(noteEl){noteEl.scrollIntoView({behavior:'smooth',block:'center'});noteEl.focus()}
-          throw new Error('Catatan / Alasan Scrap wajib diisi');
-        }
-      }
-
-      await api('track',{bc,loc:newLoc,st:newSt,note:$('#un').value,cert,scrap});
-      await load();
-      toast('Update tersimpan');
-      closeM();
-      detail(bc,false);
-      if(view==='list')listView();
-      else if(view==='sum')sumView();
-    });
-    $('#ed').onclick=()=>{closeM();go('in',p)};
+        await api('track',{bc,loc:newLoc,st:newSt,note:$('#un').value,cert});
+        await load();
+        toast('Update tersimpan');
+        closeM();
+        detail(bc,false);
+        if(view==='list')listView();
+        else if(view==='sum')sumView();
+      });
+      $('#ed').onclick=()=>{closeM();go('in',p)};
+    }
     $('#dl').onclick=async()=>{
       const reason=await askPrompt({
         title:'Hapus Data Part ('+bc+')',
@@ -1821,6 +1939,11 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
         </tbody>
       </table>
     </div>
+    ${isOut ? `
+      <label>Kategori Check-Out <span style="color:var(--red)">*</span>
+        <select id="batchCoCat">${buildCheckOutCategoryOptions('')}</select>
+      </label>
+    ` : ''}
     <label>Reason ${label} <span style="color:var(--red)">*</span>
       <input id="batchReasonInp" type="text" placeholder="${isOut
         ? 'Contoh: DIKELUARKAN UNTUK PENGERJAAN DI HANGAR 1'
@@ -1836,8 +1959,15 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
     </div>
   `);
 
+  if(isOut)ensureCoReasonsLoaded($('#batchCoCat'));
   $('#batchCancelBtn').onclick=closeM;
   const submitBatch=()=>{
+    const category=isOut && $('#batchCoCat') ? $('#batchCoCat').value.trim() : '';
+    if(isOut && !category){
+      $('#batchCoCat').focus();
+      toast('Kategori Check-Out wajib dipilih terlebih dahulu');
+      return;
+    }
     const reasonEl=$('#batchReasonInp');
     const reason=reasonEl.value.trim();
     if(!reason){
@@ -1846,7 +1976,7 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
       return;
     }
     run(async()=>{
-      const res=await api('checkinout_batch',{action,bcs,reason});
+      const res=await api('checkinout_batch',{action,bcs,category,reason});
       await load();
       closeM();
       toast((res.count||items.length) + ' part berhasil diproses ' + (isInst?'INSTALLED':label));
@@ -1855,7 +1985,7 @@ function triggerBatchCheckInOut(action, selectedSet, onDone){
   };
   $('#batchConfirmBtn').onclick=submitBatch;
   $('#batchReasonInp').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitBatch()}};
-  requestAnimationFrame(()=>$('#batchReasonInp').focus());
+  requestAnimationFrame(()=>(isOut && $('#batchCoCat') ? $('#batchCoCat') : $('#batchReasonInp')).focus());
 }
   
 function checkOutView(){
@@ -2599,45 +2729,86 @@ function parsePartDate(raw){
   dt.setHours(0,0,0,0);
   return dt;
 }
-function getRemovedAgeDays(rdate){
-  const dt=parsePartDate(rdate);
+function getEffectiveRemovedRaw(p){
+  if(!p)return '';
+  const r=String(p.rdate||'').replace(/^'+/,'').trim();
+  if(r && r!=='-')return r;
+  return String(p.cat||'').replace(/^'+/,'').trim();
+}
+function getRemovedAgeDays(rdate, fallbackCat=''){
+  const primary=String(rdate||'').replace(/^'+/,'').trim();
+  const dt=parsePartDate(primary) || parsePartDate(fallbackCat);
   if(!dt)return null;
   const today=new Date();
   today.setHours(0,0,0,0);
   return Math.floor((today.getTime()-dt.getTime())/86400000);
 }
+function filterBySummaryScope(list){
+  const byHangar=filterByHangarScope(list);
+  if(!sumAcFilter)return byHangar;
+  return byHangar.filter(p=>(String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI')===sumAcFilter);
+}
 
 function sumView(){
   const isOk=isServSt;
-  const baseHangarParts=filterByHangarScope(parts);
-  const totalScrapInScope=baseHangarParts.filter(p=>isScrapSt(p.status)).length;
+  const hangarOnlyParts=filterByHangarScope(parts);
+  const sumAcOpts=Array.from(new Set(hangarOnlyParts.map(p=>String(p.ac||'').trim().toUpperCase()).filter(Boolean))).sort();
+  if(sumAcFilter && !sumAcOpts.includes(sumAcFilter))sumAcFilter='';
+
+  const scopedAllParts=filterBySummaryScope(parts);
+  const totalOver3InScope=scopedAllParts.filter(p=>{
+    if(!isUnservSt(p.status))return false;
+    const age=getRemovedAgeDays(p.rdate,p.cat);
+    return age!==null && age>3;
+  }).length;
+  const totalScrapInScope=scopedAllParts.filter(p=>isScrapSt(p.status)).length;
 
   app.innerHTML=`
     ${renderHangarBarHtml(parts)}
+    <div class="card" style="padding:11px 14px">
+      <div class="row" style="margin-bottom:0;align-items:center">
+        <select id="sumAcSel" aria-label="Filter Aircraft Registrasi">
+          <option value="" ${sumAcFilter===''?'selected':''}>Semua Aircraft Registrasi (${hangarOnlyParts.length} Part)</option>
+          ${sumAcOpts.map(ac=>`<option value="${esc(ac)}" ${sumAcFilter===ac?'selected':''}>A/C Reg: ${esc(ac)}</option>`).join('')}
+        </select>
+        <button type="button" class="d" id="rstSumAc" ${sumAcFilter===''?'disabled':''} title="Hapus Filter A/C Reg" style="white-space:nowrap;padding:10px 12px">
+          ${ICO.close}<span>Hapus Filter</span>
+        </button>
+      </div>
+    </div>
     <div class="sub-tabs cols-3" role="tablist">
       <button type="button" id="tabSumOverview" class="${sumSub==='overview'?'active':''}">${ICO.chart}<span>Ringkasan Umum</span></button>
-      <button type="button" id="tabSumOver7" class="${sumSub==='over7'?'active':''}">${ICO.list}<span>Removal &gt; 7 Hari</span></button>
-      <button type="button" id="tabSumScrap" class="${sumSub==='scrap'?'active':''}">${ICO.trash}<span>Scrap (${totalScrapInScope})</span></button>
+      <button type="button" id="tabSumOver3" class="${sumSub==='over3'?'active':''}">${ICO.list}<span>Removal &gt; 3 Hari (${totalOver3InScope})</span></button>
+      <button type="button" id="tabSumScrap" class="${sumSub==='scrap'?'active':''}">${ICO.trash}<span>Scrap/Condemned (${totalScrapInScope})</span></button>
     </div>
     <div id="sumWrap"></div>`;
 
   bindHangarBarEvents(()=>{
-    over7Ac='';
-    over7Loc='';
-    scrapAc='';
+    sumAcFilter='';
+    over3Loc='';
     scrapLoc='';
     scrapOwner='';
     sumView();
   });
+
+  $('#sumAcSel').onchange=e=>{
+    sumAcFilter=e.target.value;
+    sumView();
+  };
+  $('#rstSumAc').onclick=()=>{
+    if(!sumAcFilter)return;
+    sumAcFilter='';
+    sumView();
+  };
 
   $('#tabSumOverview').onclick=()=>{
     if(sumSub==='overview')return;
     sumSub='overview';
     sumView();
   };
-  $('#tabSumOver7').onclick=()=>{
-    if(sumSub==='over7')return;
-    sumSub='over7';
+  $('#tabSumOver3').onclick=()=>{
+    if(sumSub==='over3')return;
+    sumSub='over3';
     sumView();
   };
   $('#tabSumScrap').onclick=()=>{
@@ -2646,8 +2817,8 @@ function sumView(){
     sumView();
   };
 
-  if(sumSub==='over7'){
-    renderOver7View();
+  if(sumSub==='over3'){
+    renderOver3View();
     return;
   }
   if(sumSub==='scrap'){
@@ -2662,7 +2833,7 @@ function sumView(){
           <option value="">Semua Status</option>
           <option value="Serviceable">Serviceable</option>
           <option value="Unserviceable">Un-Serviceable</option>
-          <option value="Scrap">Scrap</option>
+          <option value="Scrap">Scrap/Condemned</option>
         </select>
         <button type="button" class="s" id="sumRf" title="Muat Ulang Data">${ICO.refresh}</button>
         <button type="button" class="ex" id="sumExp">${ICO.download}<span>Export</span></button>
@@ -2671,36 +2842,35 @@ function sumView(){
     <div id="sumBody"></div>`;
 
   const renderSum=()=>{
-    const baseParts=filterByHangarScope(parts);
+    const baseParts=filterBySummaryScope(parts);
     const stFilter=$('#sumSt').value;
     const matchStFilter=p=>!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
     const filtered=baseParts.filter(matchStFilter);
-
-    const total=filtered.length;
-    const serv=filtered.filter(p=>isServSt(p.status)).length;
-    const scrapCnt=filtered.filter(p=>isScrapSt(p.status)).length;
-    const unserv=filtered.filter(p=>isUnservSt(p.status)).length;
-    const pctServ=total?Math.round((serv/total)*100):0;
-    const pctUnserv=total?Math.round((unserv/total)*100):0;
-    const pctScrapScope=baseParts.length?Math.round((totalScrapInScope/baseParts.length)*100):0;
-
-    const over7List=filtered.filter(p=>{
-      if(isScrapSt(p.status))return false;
-      const age=getRemovedAgeDays(p.rdate);
-      return age!==null && age>7;
-    });
-    const over7Count=over7List.length;
-    const over7Svc=over7List.filter(p=>isServSt(p.status)).length;
-    const over7Unsvc=over7Count-over7Svc;
 
     const chkOutList=filtered.filter(p=>p.chk==='CHECK-OUT');
     const chkOutCount=chkOutList.length;
     const chkOutSvc=chkOutList.filter(p=>isServSt(p.status)).length;
     const chkOutUnsvc=chkOutCount-chkOutSvc;
 
+    // Total Part aktif dikurangi item berstatus CHECK-OUT
+    const total=Math.max(0, filtered.length - chkOutCount);
+    const serv=filtered.filter(p=>isServSt(p.status)).length;
+    const unserv=filtered.filter(p=>isUnservSt(p.status)).length;
+    const pctServ=filtered.length?Math.round((serv/filtered.length)*100):0;
+    const pctUnserv=filtered.length?Math.round((unserv/filtered.length)*100):0;
+    const pctScrapScope=baseParts.length?Math.round((totalScrapInScope/baseParts.length)*100):0;
+
+    // Removal > 3 Hari HANYA untuk item Un-Serviceable
+    const over3List=filtered.filter(p=>{
+      if(!isUnservSt(p.status))return false;
+      const age=getRemovedAgeDays(p.rdate,p.cat);
+      return age!==null && age>3;
+    });
+    const over3Count=over3List.length;
+
     const instList=filtered.filter(p=>p.chk==='INSTALLED');
     const instCount=instList.length;
-    const pctInst=total?Math.round((instCount/total)*100):0;
+    const pctInst=filtered.length?Math.round((instCount/filtered.length)*100):0;
 
     const groupBy=(fn)=>{
       const map=new Map();
@@ -2784,24 +2954,24 @@ function sumView(){
     $('#sumBody').innerHTML=`
       <div class="kpi-grid kpi-6">
         <div class="kpi-card">
-          <div class="kpi-lbl">Total Part</div>
+          <div class="kpi-lbl" title="Total Part On-Hand (Total ${filtered.length} dikurangi ${chkOutCount} Check-Out)">Total Part</div>
           <div class="kpi-val">${total}</div>
-          <div class="kpi-sub">${byLoc.length} Lokasi | ${byAc.length} A/C</div>
+          <div class="kpi-sub">${byLoc.length} Lokasi | ${byAc.length} A/C${chkOutCount>0?` (-${chkOutCount} Out)`:''}</div>
         </div>
         <div class="kpi-card ok">
           <div class="kpi-lbl">Serviceable</div>
           <div class="kpi-val">${serv}</div>
-          <div class="kpi-sub">${pctServ}% dari total</div>
+          <div class="kpi-sub">${pctServ}% dari populasi</div>
         </div>
         <div class="kpi-card un">
           <div class="kpi-lbl" title="Un-Serviceable">Unserviceable</div>
           <div class="kpi-val">${unserv}</div>
-          <div class="kpi-sub">${pctUnserv}% dari total</div>
+          <div class="kpi-sub">${pctUnserv}% dari populasi</div>
         </div>
-        <div class="kpi-card orange" id="kpiOver7Card" style="cursor:pointer" title="Klik untuk melihat daftar part Removal > 7 hari">
-          <div class="kpi-lbl" title="Date Removed/Inspected > 7 Hari">Removal &gt; 7 Hari</div>
-          <div class="kpi-val">${over7Count}</div>
-          <div class="kpi-sub">${over7Svc} SVC | ${over7Unsvc} UNSVC &bull; Lihat &rsaquo;</div>
+        <div class="kpi-card orange" id="kpiOver3Card" style="cursor:pointer" title="Klik untuk melihat daftar part Unserviceable Removal > 3 hari">
+          <div class="kpi-lbl" title="Unserviceable Removed > 3 Hari">Removal &gt; 3 Hari</div>
+          <div class="kpi-val">${over3Count}</div>
+          <div class="kpi-sub">Khusus Unserviceable &bull; Lihat &rsaquo;</div>
         </div>
         <div class="kpi-card warn" id="kpiChkOutCard" style="cursor:pointer" title="Klik untuk melihat daftar part Check-Out">
           <div class="kpi-lbl" title="Part sedang Check-Out (belum Check-In)">Check-Out</div>
@@ -2811,14 +2981,14 @@ function sumView(){
         <div class="kpi-card inst" id="kpiInstCard" style="cursor:pointer" title="Klik untuk melihat daftar part Installed">
           <div class="kpi-lbl">Installed</div>
           <div class="kpi-val">${instCount}</div>
-          <div class="kpi-sub">${pctInst}% dari total (${instCount}/${total})</div>
+          <div class="kpi-sub">${pctInst}% dari populasi (${instCount}/${filtered.length})</div>
         </div>
       </div>
-      <div class="scrap-strip" id="scrapBannerBtn" role="button" tabindex="0" title="Buka Sub-Menu Detail Item Scrap">
+      <div class="scrap-strip" id="scrapBannerBtn" role="button" tabindex="0" title="Buka Sub-Menu Detail Item Scrap/Condemned">
         <div style="display:flex;align-items:center;gap:10px;min-width:0">
-          <span class="badge scrap" style="font-size:12px;padding:4px 11px">UNSERVICEABLE SCRAP</span>
+          <span class="badge scrap" style="font-size:12px;padding:4px 11px">SCRAP / CONDEMNED</span>
           <div style="font-size:12.5px;color:#7f1d1d;line-height:1.35">
-            <b>Customer Stated / Beyond Economical Repair (BER)</b> &bull; ${pctScrapScope}% dari populasi ${esc(getHangarScopeLabel())}
+            <b>Customer Approved Scrap / Condemned</b> &bull; ${pctScrapScope}% dari populasi ${esc(getHangarScopeLabel())}${sumAcFilter?` (${esc(sumAcFilter)})`:''}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
@@ -2851,33 +3021,32 @@ function sumView(){
       sumSub='scrap';
       sumView();
     };
-    $('#kpiOver7Card').onclick=()=>{
-      over7Status=stFilter==='Scrap'?'':(stFilter||'');
-      over7Chk=[];
-      sumSub='over7';
+    $('#kpiOver3Card').onclick=()=>{
+      over3Chk=[];
+      sumSub='over3';
       sumView();
     };
     $('#kpiChkOutCard').onclick=()=>{
       listStatus=stFilter||'';
       listChk='CHECK-OUT';
-      listQuery='';
+      listQuery=sumAcFilter||'';
       go('list');
     };
     $('#kpiInstCard').onclick=()=>{
       listStatus=stFilter||'';
       listChk='INSTALLED';
-      listQuery='';
+      listQuery=sumAcFilter||'';
       go('list');
     };
   };
 
   const openDiscDetailModal=(discName)=>{
     const curHangar=getEffectiveHangarScope();
-    const baseParts=filterByHangarScope(parts,curHangar);
+    const baseParts=filterBySummaryScope(parts);
     const stFilter=$('#sumSt').value;
     const matched=baseParts.filter(p=>{
       const dVal=String(p.disc||'').trim().toUpperCase()||'TANPA DISCREPANCY';
-      return dVal===discName && (!stFilter || isOk(p.status)===isOk(stFilter));
+      return dVal===discName && (!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status))));
     });
 
     const totalD=matched.length;
@@ -2888,7 +3057,7 @@ function sumView(){
     modal(`
       <h3 style="margin-bottom:6px">Rincian Discrepancy (8)</h3>
       <div style="background:#f8fafc;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:9px;padding:10px 12px;margin-bottom:12px">
-        <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:2px">${esc(getHangarScopeLabel(curHangar))}</div>
+        <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:2px">${esc(getHangarScopeLabel(curHangar))}${sumAcFilter?' &bull; '+esc(sumAcFilter):''}</div>
         <div style="font-weight:700;color:var(--navy);font-size:13.5px;word-break:break-word">${esc(discName)}</div>
         <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
           <span class="pill-tot">Total: ${totalD}</span>
@@ -2959,7 +3128,7 @@ function sumView(){
                         <span style="color:#334155"> &bull; ${esc(item.desc)||'-'}</span>
                         <div style="color:var(--muted);font-size:11px">PN: ${esc(item.pn)||'-'} | ${mode==='loc'?'A/C: '+(esc(item.ac)||'-'):'Loc: '+(esc(item.loc)||'-')}</div>
                       </div>
-                      <span class="badge ${isOk(item.status)?'ok':''}" style="font-size:10.5px;padding:2px 8px">${isOk(item.status)?'SVC':'UNSVC'}</span>
+                      <span class="badge ${getStatusBadgeCls(item.status)}" style="font-size:10.5px;padding:2px 8px">${getStatusShort(item.status)}</span>
                     </div>
                   `).join('')}
                 </div>
@@ -2982,8 +3151,8 @@ function sumView(){
       if(!sortedBcs.length)throw new Error('Tidak ada data rincian untuk diexport');
       const hangarTag=curHangar!=='ALL'?getHangarScopeLabel(curHangar).toUpperCase():'';
       const modeLabel=curDiscMode==='loc'?'BY LOCATION':'BY A/C REG';
-      const stLabel=stFilter ? (isOk(stFilter)?'SERVICEABLE':'UN-SERVICEABLE') : '';
-      const exportLabel=[hangarTag, 'DISCREPANCY: '+discName, stLabel, modeLabel].filter(Boolean).join(' - ').toUpperCase();
+      const stLabel=stFilter ? (stFilter==='Serviceable'?'SERVICEABLE':(stFilter==='Scrap'?'SCRAP/CONDEMNED':'UN-SERVICEABLE')) : '';
+      const exportLabel=[hangarTag, sumAcFilter, 'DISCREPANCY: '+discName, stLabel, modeLabel].filter(Boolean).join(' - ').toUpperCase();
       const res=await api('export',{
         loc:'SELECTED',
         fmt,
@@ -3015,9 +3184,9 @@ function sumView(){
   $('#sumRf').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
   $('#sumExp').onclick=()=>{
     const curHangar=getEffectiveHangarScope();
-    const baseParts=filterByHangarScope(parts,curHangar);
+    const baseParts=filterBySummaryScope(parts);
     const stFilter=$('#sumSt').value;
-    const filtered=baseParts.filter(p=>!stFilter || isOk(p.status)===isOk(stFilter));
+    const filtered=baseParts.filter(p=>!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status))));
     if(!filtered.length){
       toast('Tidak ada data Summary yang sesuai filter untuk diexport');
       return;
@@ -3025,7 +3194,8 @@ function sumView(){
     const labelParts=[
       'SUMMARY',
       getHangarScopeLabel(curHangar).toUpperCase(),
-      stFilter ? (isOk(stFilter)?'SERVICEABLE':'UN-SERVICEABLE') : ''
+      sumAcFilter,
+      stFilter ? (stFilter==='Serviceable'?'SERVICEABLE':(stFilter==='Scrap'?'SCRAP/CONDEMNED':'UN-SERVICEABLE')) : ''
     ].filter(Boolean);
     const filterLabel=labelParts.join(' - ');
 
@@ -3042,7 +3212,7 @@ function sumView(){
       </label>
     `);
     const triggerSumExport=fmt=>run(async()=>{
-      const payload=(curHangar==='ALL' && !stFilter)
+      const payload=(curHangar==='ALL' && !stFilter && !sumAcFilter)
         ? {loc:'ALL',fmt}
         : {loc:'SELECTED',fmt,bcs:filtered.map(p=>p.bc),label:filterLabel};
       const res=await api('export',payload);
@@ -3066,45 +3236,37 @@ function sumView(){
     const stFilter=$('#sumSt').value;
     listStatus=stFilter||'';
     listChk=ftype==='chk_ac'?(row.dataset.chk||''):'';
-    listQuery=(val!=='TIDAK DIKETAHUI')?val:'';
+    listQuery=(val!=='TIDAK DIKETAHUI')?val:(sumAcFilter||'');
     go('list');
   };
 }
 
-function renderOver7View(){
-  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
-  const baseOver7=filterByHangarScope(parts)
-    .map(p=>({...p,_age:getRemovedAgeDays(p.rdate)}))
-    .filter(p=>p._age!==null && p._age>7)
+function renderOver3View(){
+  // Removal > 3 Hari khusus item Unserviceable (menggunakan Date (11) atau fallback Created At)
+  const baseOver3=filterBySummaryScope(parts)
+    .filter(p=>isUnservSt(p.status))
+    .map(p=>({...p,_age:getRemovedAgeDays(p.rdate,p.cat),_effDate:getEffectiveRemovedRaw(p)}))
+    .filter(p=>p._age!==null && p._age>3)
     .sort((a,b)=>b._age-a._age);
 
-  const acOpts=Array.from(new Set(baseOver7.map(p=>String(p.ac||'').trim().toUpperCase()).filter(Boolean))).sort();
-  const locOpts=Array.from(new Set(baseOver7.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
-
-  if(over7Ac && !acOpts.includes(over7Ac))over7Ac='';
-  if(over7Loc && !locOpts.includes(over7Loc))over7Loc='';
+  const locOpts=Array.from(new Set(baseOver3.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
+  if(over3Loc && !locOpts.includes(over3Loc))over3Loc='';
 
   $('#sumWrap').innerHTML=`
     <div class="card">
+      <div style="font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:10px">
+        Menampilkan khusus item <b>Un-Serviceable</b> dengan durasi removal &gt; 3 hari (dihitung dari <b>Date (11)</b> atau <b>Created At</b> jika Date (11) kosong).
+      </div>
       <div class="row">
-        <input id="qOver7" placeholder="CARI BARCODE / PN / SN / DESC / A/C / LOKASI" type="search" value="${esc(over7Query)}">
+        <input id="qOver3" placeholder="CARI BARCODE / PN / SN / DESC / A/C / LOKASI" type="search" value="${esc(over3Query)}">
       </div>
       <div class="row" style="flex-wrap:wrap">
-        <select id="fsOver7St">
-          <option value="" ${over7Status===''?'selected':''}>Semua Status</option>
-          <option value="Serviceable" ${over7Status==='Serviceable'?'selected':''}>Serviceable</option>
-          <option value="Unserviceable" ${over7Status==='Unserviceable'?'selected':''}>Un-Serviceable</option>
-        </select>
-        <select id="fsOver7Ac">
-          <option value="" ${over7Ac===''?'selected':''}>Semua A/C Reg</option>
-          ${acOpts.map(a=>`<option value="${esc(a)}" ${over7Ac===a?'selected':''}>${esc(a)}</option>`).join('')}
-        </select>
-        <select id="fsOver7Loc">
-          <option value="" ${over7Loc===''?'selected':''}>Semua Lokasi</option>
-          ${locOpts.map(l=>`<option value="${esc(l)}" ${over7Loc===l?'selected':''}>${esc(l)}</option>`).join('')}
+        <select id="fsOver3Loc">
+          <option value="" ${over3Loc===''?'selected':''}>Semua Lokasi</option>
+          ${locOpts.map(l=>`<option value="${esc(l)}" ${over3Loc===l?'selected':''}>${esc(l)}</option>`).join('')}
         </select>
       </div>
-      <div class="chip-group" id="fsOver7ChkGroup" role="group" aria-label="Filter Multi Check Status">
+      <div class="chip-group" id="fsOver3ChkGroup" role="group" aria-label="Filter Multi Check Status">
         <span class="chip-lbl">Check Status:</span>
         ${[
           ['AVAIL','Avail'],
@@ -3112,62 +3274,58 @@ function renderOver7View(){
           ['CHECK-OUT','Check-Out'],
           ['INSTALLED','Installed']
         ].map(([val,lbl])=>`
-          <button type="button" class="fchip ${over7Chk.includes(val)?'on':''}" data-val="${val}">
-            ${over7Chk.includes(val)?ICO.check:''}<span>${lbl}</span>
+          <button type="button" class="fchip ${over3Chk.includes(val)?'on':''}" data-val="${val}">
+            ${over3Chk.includes(val)?ICO.check:''}<span>${lbl}</span>
           </button>
         `).join('')}
       </div>
       <div class="row">
-        <button class="d" id="rstOver7" type="button" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
-        <button class="s" id="rfOver7" type="button" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+        <button class="d" id="rstOver3" type="button" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class="s" id="rfOver3" type="button" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
       </div>
       <div class="list-meta" style="gap:6px">
-        <small id="cntOver7" style="white-space:nowrap"></small>
+        <small id="cntOver3" style="white-space:nowrap"></small>
         <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
           <div class="view-toggle" role="group" aria-label="Mode Tampilan Aging">
-            <button type="button" id="over7Cards" class="${over7Mode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
-            <button type="button" id="over7Table" class="${over7Mode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+            <button type="button" id="over3Cards" class="${over3Mode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="over3Table" class="${over3Mode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
           </div>
-          <button type="button" class="ex" id="btnExportOver7" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+          <button type="button" class="ex" id="btnExportOver3" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
             ${ICO.download}<span>Export</span>
           </button>
         </div>
       </div>
     </div>
-    <div id="over7Ls"></div>`;
+    <div id="over3Ls"></div>`;
 
-  let over7Page=1;
+  let over3Page=1;
   const getFiltered=()=>{
-    over7Query=$('#qOver7').value;
-    over7Status=$('#fsOver7St').value;
-    over7Ac=$('#fsOver7Ac').value;
-    over7Loc=$('#fsOver7Loc').value;
-    const q=over7Query.toLowerCase();
-    return baseOver7.filter(p=>{
+    over3Query=$('#qOver3').value;
+    over3Loc=$('#fsOver3Loc').value;
+    const q=over3Query.toLowerCase();
+    return baseOver3.filter(p=>{
       const partChk=p.chk||'AVAIL';
-      return (!over7Status || isOk(p.status)===isOk(over7Status)) &&
-        (!over7Chk.length || over7Chk.includes(partChk)) &&
-        (!over7Ac || String(p.ac||'').trim().toUpperCase()===over7Ac) &&
-        (!over7Loc || String(p.loc||'').trim().toUpperCase()===over7Loc) &&
-        (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.rdate,p.disc].join(' ').toLowerCase().includes(q));
+      return (!over3Chk.length || over3Chk.includes(partChk)) &&
+        (!over3Loc || String(p.loc||'').trim().toUpperCase()===over3Loc) &&
+        (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p._effDate,p.disc].join(' ').toLowerCase().includes(q));
     });
   };
-  const drawOver7=()=>{
+  const drawOver3=()=>{
     const r=getFiltered();
     const total=r.length;
     const totalPages=Math.max(1,Math.ceil(total/pageSize));
-    if(over7Page>totalPages)over7Page=totalPages;
-    const startIdx=(over7Page-1)*pageSize;
+    if(over3Page>totalPages)over3Page=totalPages;
+    const startIdx=(over3Page-1)*pageSize;
     const paged=r.slice(startIdx,startIdx+pageSize);
 
-    $('#cntOver7').textContent=total
-      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part (> 7 hari)`
-      : '0 part (> 7 hari)';
+    $('#cntOver3').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part (> 3 hari)`
+      : '0 part (> 3 hari)';
 
-    const box=$('#over7Ls');
+    const box=$('#over3Ls');
     if(!total){
       box.classList.remove('cards-grid');
-      box.innerHTML='<div class="card ctr">Tidak ada part dengan Date Removed/Inspected &gt; 7 hari yang sesuai filter.</div>';
+      box.innerHTML='<div class="card ctr">Tidak ada part Un-Serviceable &gt; 3 hari yang sesuai filter.</div>';
       return;
     }
 
@@ -3175,19 +3333,19 @@ function renderOver7View(){
       <div class="pg-bar">
         <div class="pg-size">
           <span>Tampilkan</span>
-          <select id="over7PgSel">
+          <select id="over3PgSel">
             ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
           </select>
         </div>
         <div class="pg-ctrl">
-          <button type="button" class="s" id="over7PgPrev" ${over7Page<=1?'disabled':''}>&lsaquo; Prev</button>
-          <span class="pg-info">Hal ${over7Page} / ${totalPages}</span>
-          <button type="button" class="s" id="over7PgNext" ${over7Page>=totalPages?'disabled':''}>Next &rsaquo;</button>
+          <button type="button" class="s" id="over3PgPrev" ${over3Page<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${over3Page} / ${totalPages}</span>
+          <button type="button" class="s" id="over3PgNext" ${over3Page>=totalPages?'disabled':''}>Next &rsaquo;</button>
         </div>
       </div>`;
 
-    box.classList.toggle('cards-grid', over7Mode==='cards');
-    if(over7Mode==='table'){
+    box.classList.toggle('cards-grid', over3Mode==='cards');
+    if(over3Mode==='table'){
       box.innerHTML=`
         <div class="tbl-wrap">
           <table class="part-tbl">
@@ -3199,7 +3357,7 @@ function renderOver7View(){
                 <th>Part Number</th>
                 <th>Serial Number</th>
                 <th>Lokasi</th>
-                <th>Removed Date (11)</th>
+                <th>Removed / Created</th>
                 <th>Durasi</th>
                 <th>Status</th>
                 <th>Discrepancies</th>
@@ -3207,17 +3365,17 @@ function renderOver7View(){
             </thead>
             <tbody>
               ${paged.map(p=>`
-                <tr class="row-item ${isOk(p.status)?'row-ok':'row-un'}" data-bc="${esc(p.bc)}">
+                <tr class="row-item row-un" data-bc="${esc(p.bc)}">
                   <td><b>${esc(p.bc)}</b></td>
                   <td>${esc(p.ac)||'-'}</td>
                   <td>${esc(p.desc)||'-'}</td>
                   <td>${esc(p.pn)||'-'}</td>
                   <td>${esc(p.sn)||'-'}</td>
                   <td>${esc(p.loc)||'-'}</td>
-                  <td style="white-space:nowrap">${esc(fmtDateEn(p.rdate))||'-'}</td>
+                  <td style="white-space:nowrap">${esc(fmtDateEn(p._effDate))||'-'}</td>
                   <td><span class="age-pill">${p._age} Hari</span></td>
                   <td>
-                    <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'Serviceable':'Un-Serviceable'}</span>
+                    <span class="badge">Un-Serviceable</span>
                     ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}</span>`:''}
                   </td>
                   <td>${esc(p.disc)||'-'}</td>
@@ -3227,125 +3385,118 @@ function renderOver7View(){
         </div>${pgHtml}`;
     }else{
       box.innerHTML=paged.map(p=>`
-        <div class="item ${isOk(p.status)?'ok':''}" data-bc="${esc(p.bc)}">
+        <div class="item" data-bc="${esc(p.bc)}">
           <div class=row>
             <b>${esc(p.bc)}</b>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
               <span class="age-pill">${p._age} Hari</span>
               ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:''}
-              <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'Serviceable':'Un-Serviceable'}</span>
+              <span class="badge">Un-Serviceable</span>
             </div>
           </div>
           <div>${esc(p.desc)||'-'}</div>
           <small>
-            <span>A/C: ${esc(p.ac)||'-'} | PN ${esc(p.pn)||'-'} | Lokasi: ${esc(p.loc)||'-'} | Removed: ${esc(fmtDateEn(p.rdate))||'-'}</span>
+            <span>A/C: ${esc(p.ac)||'-'} | PN ${esc(p.pn)||'-'} | Lokasi: ${esc(p.loc)||'-'} | Removed: ${esc(fmtDateEn(p._effDate))||'-'}</span>
             ${p.photo?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
           </small>
         </div>`).join('')+pgHtml;
     }
 
-    $('#over7PgSel').onchange=e=>{
+    $('#over3PgSel').onchange=e=>{
       pageSize=+e.target.value;
       localStorage.setItem('pageSize',String(pageSize));
-      over7Page=1;
-      drawOver7();
+      over3Page=1;
+      drawOver3();
     };
-    $('#over7PgPrev').onclick=()=>{if(over7Page>1){over7Page--;drawOver7();window.scrollTo({top:0,behavior:'smooth'})}};
-    $('#over7PgNext').onclick=()=>{if(over7Page<totalPages){over7Page++;drawOver7();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#over3PgPrev').onclick=()=>{if(over3Page>1){over3Page--;drawOver3();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#over3PgNext').onclick=()=>{if(over3Page<totalPages){over3Page++;drawOver3();window.scrollTo({top:0,behavior:'smooth'})}};
   };
 
-  drawOver7();
+  drawOver3();
   let searchTimer=null;
-  $('#qOver7').oninput=()=>{
+  $('#qOver3').oninput=()=>{
     clearTimeout(searchTimer);
-    searchTimer=setTimeout(()=>{over7Page=1;drawOver7()},120);
+    searchTimer=setTimeout(()=>{over3Page=1;drawOver3()},120);
   };
   const syncChkChips=()=>{
-    $('#fsOver7ChkGroup').querySelectorAll('.fchip').forEach(btn=>{
+    $('#fsOver3ChkGroup').querySelectorAll('.fchip').forEach(btn=>{
       const val=btn.dataset.val;
-      const active=over7Chk.includes(val);
+      const active=over3Chk.includes(val);
       btn.classList.toggle('on', active);
       const lbl=btn.querySelector('span').textContent;
       btn.innerHTML=(active?ICO.check:'')+`<span>${esc(lbl)}</span>`;
     });
   };
 
-  $('#fsOver7ChkGroup').onclick=e=>{
+  $('#fsOver3ChkGroup').onclick=e=>{
     const btn=e.target.closest('.fchip');
     if(!btn)return;
     const val=btn.dataset.val;
-    if(over7Chk.includes(val))over7Chk=over7Chk.filter(x=>x!==val);
-    else over7Chk.push(val);
+    if(over3Chk.includes(val))over3Chk=over3Chk.filter(x=>x!==val);
+    else over3Chk.push(val);
     syncChkChips();
-    over7Page=1;
-    drawOver7();
+    over3Page=1;
+    drawOver3();
   };
 
-  $('#fsOver7St').onchange=()=>{over7Page=1;drawOver7()};
-  $('#fsOver7Ac').onchange=()=>{over7Page=1;drawOver7()};
-  $('#fsOver7Loc').onchange=()=>{over7Page=1;drawOver7()};
+  $('#fsOver3Loc').onchange=()=>{over3Page=1;drawOver3()};
 
-  $('#over7Cards').onclick=()=>{
-    over7Mode='cards';localStorage.setItem('over7Mode','cards');
-    $('#over7Cards').classList.add('active');$('#over7Table').classList.remove('active');
-    drawOver7();
+  $('#over3Cards').onclick=()=>{
+    over3Mode='cards';localStorage.setItem('over3Mode','cards');
+    $('#over3Cards').classList.add('active');$('#over3Table').classList.remove('active');
+    drawOver3();
   };
-  $('#over7Table').onclick=()=>{
-    over7Mode='table';localStorage.setItem('over7Mode','table');
-    $('#over7Table').classList.add('active');$('#over7Cards').classList.remove('active');
-    drawOver7();
+  $('#over3Table').onclick=()=>{
+    over3Mode='table';localStorage.setItem('over3Mode','table');
+    $('#over3Table').classList.add('active');$('#over3Cards').classList.remove('active');
+    drawOver3();
   };
-  $('#rstOver7').onclick=()=>{
-    over7Query='';
-    over7Status='';
-    over7Chk=[];
-    over7Ac='';
-    over7Loc='';
-    $('#qOver7').value='';
-    $('#fsOver7St').value='';
-    $('#fsOver7Ac').value='';
-    $('#fsOver7Loc').value='';
+  $('#rstOver3').onclick=()=>{
+    over3Query='';
+    over3Chk=[];
+    over3Loc='';
+    $('#qOver3').value='';
+    $('#fsOver3Loc').value='';
     syncChkChips();
-    over7Page=1;
-    drawOver7();
+    over3Page=1;
+    drawOver3();
   };
-  $('#rfOver7').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
-  $('#over7Ls').onclick=e=>{
+  $('#rfOver3').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#over3Ls').onclick=e=>{
     const target=e.target.closest('.item, .row-item');
     if(target)detail(target.dataset.bc);
   };
 
-  $('#btnExportOver7').onclick=()=>{
+  $('#btnExportOver3').onclick=()=>{
     const filtered=getFiltered();
     if(!filtered.length){
-      toast('Tidak ada data Removal > 7 hari yang sesuai filter untuk diexport');
+      toast('Tidak ada data Removal > 3 hari yang sesuai filter untuk diexport');
       return;
     }
     const curHangar=getEffectiveHangarScope();
     const labelParts=[
       curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
-      'REMOVAL > 7 HARI',
-      over7Status ? (isOk(over7Status)?'SERVICEABLE':'UN-SERVICEABLE') : '',
-      over7Chk.length ? over7Chk.join('+') : '',
-      over7Ac,
-      over7Loc,
-      over7Query.trim()
+      sumAcFilter,
+      'REMOVAL > 3 HARI (UNSERVICEABLE)',
+      over3Chk.length ? over3Chk.join('+') : '',
+      over3Loc,
+      over3Query.trim()
     ].filter(Boolean);
     const filterLabel=labelParts.join(' - ').toUpperCase();
 
     modal(`
-      <h3>Export Part Removal &gt; 7 Hari</h3>
+      <h3>Export Part Removal &gt; 3 Hari</h3>
       <p style="font-size:13px;color:var(--muted);margin-top:-4px">
         Mengekspor <b>${filtered.length} part</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
       </p>
       <label>Pilih Format Dokumen
         <div class="fmt-grid">
-          <button type="button" class="ex" id="btnExpOver7Xlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
-          <button type="button" class="p" id="btnExpOver7Pdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+          <button type="button" class="ex" id="btnExpOver3Xlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpOver3Pdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
         </div>
       </label>
     `);
-    const triggerOver7Export=fmt=>run(async()=>{
+    const triggerOver3Export=fmt=>run(async()=>{
       const res=await api('export',{
         loc:'SELECTED',
         fmt,
@@ -3356,21 +3507,19 @@ function renderOver7View(){
       closeM();
       toast('File '+res.fileName+' berhasil diunduh');
     });
-    $('#btnExpOver7Xlsx').onclick=()=>triggerOver7Export('xlsx');
-    $('#btnExpOver7Pdf').onclick=()=>triggerOver7Export('pdf');
+    $('#btnExpOver3Xlsx').onclick=()=>triggerOver3Export('xlsx');
+    $('#btnExpOver3Pdf').onclick=()=>triggerOver3Export('pdf');
   };
 }
 
 function renderScrapView(){
   const curHangar=getEffectiveHangarScope();
-  const baseScopeParts=filterByHangarScope(parts,curHangar);
+  const baseScopeParts=filterBySummaryScope(parts);
   const baseScrap=baseScopeParts.filter(p=>isScrapSt(p.status));
 
-  const acOpts=Array.from(new Set(baseScrap.map(p=>String(p.ac||'').trim().toUpperCase()).filter(Boolean))).sort();
   const locOpts=Array.from(new Set(baseScrap.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
   const ownerOpts=Array.from(new Set(baseScrap.map(p=>String(p.owner||'').trim().toUpperCase()).filter(Boolean))).sort();
 
-  if(scrapAc && !acOpts.includes(scrapAc))scrapAc='';
   if(scrapLoc && !locOpts.includes(scrapLoc))scrapLoc='';
   if(scrapOwner && !ownerOpts.includes(scrapOwner))scrapOwner='';
 
@@ -3395,14 +3544,14 @@ function renderScrapView(){
   $('#sumWrap').innerHTML=`
     <div class="kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px">
       <div class="kpi-card scrap">
-        <div class="kpi-lbl">Total Item Scrap</div>
+        <div class="kpi-lbl">Total Scrap/Condemned</div>
         <div class="kpi-val">${totScrap} <small style="font-size:12px;font-weight:600;color:var(--muted)">(${totQty} Qty)</small></div>
-        <div class="kpi-sub">${pctOfScope}% dari ${baseScopeParts.length} part (${esc(getHangarScopeLabel(curHangar))})</div>
+        <div class="kpi-sub">${pctOfScope}% dari ${baseScopeParts.length} part (${esc(getHangarScopeLabel(curHangar))}${sumAcFilter?' &bull; '+esc(sumAcFilter):''})</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-lbl">Evidence Tag Customer</div>
+        <div class="kpi-lbl">Evidence Foto Tag</div>
         <div class="kpi-val">${withEvidence} <small style="font-size:12px;font-weight:600;color:var(--muted)">/ ${totScrap}</small></div>
-        <div class="kpi-sub">${withEvidence} berfoto tag &bull; ${withoutEvidence} ref saja</div>
+        <div class="kpi-sub">${withEvidence} berfoto tag &bull; ${withoutEvidence} tanpa foto</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-lbl">Sebaran A/C &amp; Customer</div>
@@ -3412,14 +3561,14 @@ function renderScrapView(){
       <div class="kpi-card scrap">
         <div class="kpi-lbl">A/C Terbanyak Scrap</div>
         <div class="kpi-val" style="font-size:17px">${scrapByAc[0]?esc(scrapByAc[0].name):'-'}</div>
-        <div class="kpi-sub">${scrapByAc[0]?scrapByAc[0].cnt+' item di-scrap':'Belum ada item scrap'}</div>
+        <div class="kpi-sub">${scrapByAc[0]?scrapByAc[0].cnt+' item scrap/condemned':'Belum ada item scrap'}</div>
       </div>
     </div>
 
     ${totScrap>0 ? `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px">
         <div class="card" style="margin-bottom:0">
-          <h4><span>Scrap per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          <h4><span>Scrap/Condemned per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
           ${scrapByAc.map(g=>{
             const pct=Math.round((g.cnt/totScrap)*100);
             return `
@@ -3433,7 +3582,7 @@ function renderScrapView(){
           }).join('')}
         </div>
         <div class="card" style="margin-bottom:0">
-          <h4><span>Scrap per Owner / Customer</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          <h4><span>Scrap/Condemned per Owner</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
           ${scrapByOwner.map(g=>{
             const pct=Math.round((g.cnt/totScrap)*100);
             return `
@@ -3451,13 +3600,9 @@ function renderScrapView(){
 
     <div class="card">
       <div class="row">
-        <input id="qScrap" placeholder="CARI BARCODE / PN / SN / CUSTOMER REF / STATED BY" type="search" value="${esc(scrapQuery)}">
+        <input id="qScrap" placeholder="CARI BARCODE / PN / SN / AUTHORIZED BY / REASON" type="search" value="${esc(scrapQuery)}">
       </div>
       <div class="row" style="flex-wrap:wrap">
-        <select id="fsScrapAc">
-          <option value="" ${scrapAc===''?'selected':''}>Semua A/C Reg</option>
-          ${acOpts.map(a=>`<option value="${esc(a)}" ${scrapAc===a?'selected':''}>${esc(a)}</option>`).join('')}
-        </select>
         <select id="fsScrapOwner">
           <option value="" ${scrapOwner===''?'selected':''}>Semua Owner</option>
           ${ownerOpts.map(o=>`<option value="${esc(o)}" ${scrapOwner===o?'selected':''}>${esc(o)}</option>`).join('')}
@@ -3489,12 +3634,10 @@ function renderScrapView(){
   let scrapPage=1;
   const getFiltered=()=>{
     scrapQuery=$('#qScrap').value;
-    scrapAc=$('#fsScrapAc').value;
     scrapOwner=$('#fsScrapOwner').value;
     scrapLoc=$('#fsScrapLoc').value;
     const q=scrapQuery.toLowerCase();
     return baseScrap.filter(p=>
-      (!scrapAc || String(p.ac||'').trim().toUpperCase()===scrapAc) &&
       (!scrapOwner || String(p.owner||'').trim().toUpperCase()===scrapOwner) &&
       (!scrapLoc || String(p.loc||'').trim().toUpperCase()===scrapLoc) &&
       (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.owner,p.scref,p.scby,p.scdate,p.disc].join(' ').toLowerCase().includes(q))
@@ -3510,13 +3653,13 @@ function renderScrapView(){
     const paged=r.slice(startIdx,startIdx+pageSize);
 
     $('#cntScrap').textContent=total
-      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} item scrap`
-      : '0 item scrap';
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} item scrap/condemned`
+      : '0 item scrap/condemned';
 
     const box=$('#scrapLs');
     if(!total){
       box.classList.remove('cards-grid');
-      box.innerHTML='<div class="card ctr">Tidak ada item berstatus Scrap yang sesuai filter.</div>';
+      box.innerHTML='<div class="card ctr">Tidak ada item berstatus Scrap/Condemned yang sesuai filter.</div>';
       return;
     }
 
@@ -3549,9 +3692,9 @@ function renderScrapView(){
                 <th>Part Number</th>
                 <th>Serial Number</th>
                 <th>Lokasi</th>
-                <th>Customer Approval Ref</th>
-                <th>Stated By</th>
-                <th>Tgl Scrap</th>
+                <th>Authorized By (Customer)</th>
+                <th>Tgl Approval</th>
+                <th>Catatan / Reason</th>
                 <th>Evidence</th>
               </tr>
             </thead>
@@ -3565,10 +3708,10 @@ function renderScrapView(){
                   <td>${esc(p.pn)||'-'}</td>
                   <td>${esc(p.sn)||'-'}</td>
                   <td>${esc(p.loc)||'-'}</td>
-                  <td><b style="color:var(--red-text)">${esc(p.scref)||'-'}</b></td>
-                  <td>${esc(p.scby)||'-'}</td>
+                  <td><b style="color:var(--red-text)">${esc(p.scby)||'-'}</b></td>
                   <td style="white-space:nowrap">${esc(fmtDateEn(p.scdate))||'-'}</td>
-                  <td>${p.scphoto?'<span class="badge ok" style="font-size:10.5px">Tag Signed</span>':'<span class="badge del" style="font-size:10.5px">Ref Only</span>'}</td>
+                  <td>${esc(p.scref)||'-'}</td>
+                  <td>${p.scphoto?'<span class="badge ok" style="font-size:10.5px">Foto Tag</span>':'<span class="badge del" style="font-size:10.5px">-</span>'}</td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -3579,13 +3722,14 @@ function renderScrapView(){
           <div class=row>
             <b>${esc(p.bc)}</b>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-              ${p.scphoto?`<span class="badge ok" style="font-size:10.5px">Tag Signed</span>`:''}
-              <span class="badge scrap">Scrap</span>
+              ${p.scphoto?`<span class="badge ok" style="font-size:10.5px">Foto Tag</span>`:''}
+              <span class="badge scrap">Scrap/Condemned</span>
             </div>
           </div>
           <div>${esc(p.desc)||'-'}</div>
           <div style="font-size:12px;color:#7f1d1d;background:#fff;border:1px solid #fecaca;border-radius:7px;padding:6px 8px;margin-bottom:6px">
-            <b>Customer Ref:</b> ${esc(p.scref)||'-'} &bull; <b>By:</b> ${esc(p.scby)||'-'} (${esc(fmtDateEn(p.scdate))||'-'})
+            <b>Authorized By:</b> ${esc(p.scby)||'-'} (${esc(fmtDateEn(p.scdate))||'-'})<br>
+            <b>Reason:</b> ${esc(p.scref)||'-'}
           </div>
           <small>
             <span>A/C: ${esc(p.ac)||'-'} | Owner: ${esc(p.owner)||'-'} | PN ${esc(p.pn)||'-'} | Loc: ${esc(p.loc)||'-'}</span>
@@ -3610,7 +3754,6 @@ function renderScrapView(){
     clearTimeout(searchTimer);
     searchTimer=setTimeout(()=>{scrapPage=1;drawScrap()},120);
   };
-  $('#fsScrapAc').onchange=()=>{scrapPage=1;drawScrap()};
   $('#fsScrapOwner').onchange=()=>{scrapPage=1;drawScrap()};
   $('#fsScrapLoc').onchange=()=>{scrapPage=1;drawScrap()};
 
@@ -3626,11 +3769,9 @@ function renderScrapView(){
   };
   $('#rstScrap').onclick=()=>{
     scrapQuery='';
-    scrapAc='';
     scrapOwner='';
     scrapLoc='';
     $('#qScrap').value='';
-    $('#fsScrapAc').value='';
     $('#fsScrapOwner').value='';
     $('#fsScrapLoc').value='';
     scrapPage=1;
@@ -3646,8 +3787,9 @@ function renderScrapView(){
       const ft=el.dataset.ftype;
       const fv=el.dataset.fval;
       if(ft==='ac' && fv!=='TIDAK DIKETAHUI'){
-        scrapAc=fv;
-        $('#fsScrapAc').value=fv;
+        sumAcFilter=fv;
+        sumView();
+        return;
       }else if(ft==='owner' && fv!=='TIDAK DIKETAHUI'){
         scrapOwner=fv;
         $('#fsScrapOwner').value=fv;
@@ -3661,13 +3803,13 @@ function renderScrapView(){
   $('#btnExportScrap').onclick=()=>{
     const filtered=getFiltered();
     if(!filtered.length){
-      toast('Tidak ada data Scrap yang sesuai filter untuk diexport');
+      toast('Tidak ada data Scrap/Condemned yang sesuai filter untuk diexport');
       return;
     }
     const labelParts=[
       curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
-      'UNSERVICEABLE SCRAP',
-      scrapAc,
+      sumAcFilter,
+      'SCRAP / CONDEMNED',
       scrapOwner,
       scrapLoc,
       scrapQuery.trim()
@@ -3675,9 +3817,9 @@ function renderScrapView(){
     const filterLabel=labelParts.join(' - ').toUpperCase();
 
     modal(`
-      <h3>Export Laporan Part Scrap</h3>
+      <h3>Export Laporan Part Scrap/Condemned</h3>
       <p style="font-size:13px;color:var(--muted);margin-top:-4px">
-        Mengekspor <b>${filtered.length} item scrap</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
+        Mengekspor <b>${filtered.length} item scrap/condemned</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
       </p>
       <label>Pilih Format Dokumen
         <div class="fmt-grid">
