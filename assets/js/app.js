@@ -1318,8 +1318,13 @@ function listView(){
                     <td>${esc(p.sn)||'-'}</td>
                     <td>${esc(p.loc)||'-'}</td>
                     <td>
-                      <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
-                      ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}${p.chk==='CHECK-OUT'&&p.coCat?' &bull; '+esc(p.coCat):''}</span>`:''}
+                      <div style="display:inline-flex;align-items:flex-start;gap:4px;flex-wrap:wrap">
+                        <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
+                        ${p.chk?`<div style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2">
+                          <span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>
+                          ${p.chk==='CHECK-OUT'&&p.coCat?`<span style="font-size:10px;font-weight:700;color:#9a3412;margin-top:2px;padding-left:2px;letter-spacing:.2px">${esc(p.coCat)}</span>`:''}
+                        </div>`:''}
+                      </div>
                     </td>
                     <td>${esc(p.disc)||'-'}</td>
                   </tr>`;
@@ -1337,8 +1342,11 @@ function listView(){
                 ${isPic?`<label class="chk-zone" aria-label="Pilih ${esc(p.bc)}"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></label>`:''}
                 <b>${esc(p.bc)}</b>
               </div>
-              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-                ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}${p.chk==='CHECK-OUT'&&p.coCat?' &bull; '+esc(p.coCat):''}</span>`:''}
+              <div style="display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                ${p.chk?`<div style="display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2">
+                  <span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>
+                  ${p.chk==='CHECK-OUT'&&p.coCat?`<span style="font-size:10px;font-weight:700;color:#9a3412;margin-top:2px;padding-right:2px">${esc(p.coCat)}</span>`:''}
+                </div>`:''}
                 <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
               </div>
             </div>
