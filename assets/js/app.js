@@ -93,6 +93,7 @@ let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'n
 const isServSt=st=>/^serviceable$/i.test(String(st||'').trim());
 const isScrapSt=st=>/^(?:scrap|scrap\s*\/\s*condemned|condemned)$/i.test(String(st||'').trim());
 const isUnservSt=st=>!isServSt(st) && !isScrapSt(st);
+const isSendToCardex=p=>String((p&&p.coCat)||'').trim().toUpperCase()==='SEND TO CARDEX';
 const getStatusLabel=st=>isServSt(st)?'Serviceable':(isScrapSt(st)?'Scrap/Condemned':'Un-Serviceable');
 const getStatusShort=st=>isServSt(st)?'SVC':(isScrapSt(st)?'SCRAP':'UNSVC');
 const getStatusBadgeCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
@@ -990,7 +991,7 @@ function openExportModal(){
   const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
   const baseParts=isCoView
     ? hangarScopedParts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED')
-    : (isCiView ? hangarScopedParts.filter(p=>p.chk==='CHECK-OUT') : hangarScopedParts);
+    : (isCiView ? hangarScopedParts.filter(p=>p.chk==='CHECK-OUT' && !isSendToCardex(p)) : hangarScopedParts);
 
   const hasFilter=Boolean(isCheckView || curHangar!=='ALL' || searchVal || statusVal || chkVal);
   const filterLabel=isCoView
@@ -2288,7 +2289,7 @@ function checkOutView(){
 function checkInView(){
   const isPic=canCheckInOut();
   const selected=new Set();
-  const checkedOutAll=parts.filter(p=>p.chk==='CHECK-OUT');
+  const checkedOutAll=parts.filter(p=>p.chk==='CHECK-OUT' && !isSendToCardex(p));
   app.innerHTML=`
     ${renderHangarBarHtml(checkedOutAll)}
     <div class=card>
@@ -2342,7 +2343,7 @@ function checkInView(){
     ciQuery=$('#qCi').value;
     const q=ciQuery.toLowerCase();
     return filterByHangarScope(parts).filter(p=>
-      p.chk==='CHECK-OUT' &&
+      p.chk==='CHECK-OUT' && !isSendToCardex(p) &&
       (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
     );
   };
@@ -2559,7 +2560,7 @@ function checkInView(){
 
   $('#scCi').onclick=()=>scan(c=>{
     const code=c.toUpperCase();
-    const matched=parts.find(p=>p.bc===code && p.chk==='CHECK-OUT');
+    const matched=parts.find(p=>p.bc===code && p.chk==='CHECK-OUT' && !isSendToCardex(p));
     if(matched){
       if(isPic){
         selected.add(code);
@@ -2568,6 +2569,8 @@ function checkInView(){
         drawCi();
       }
       detail(code, true);
+    }else if(parts.some(p=>p.bc===code && p.chk==='CHECK-OUT' && isSendToCardex(p))){
+      toast('Part '+code+' berstatus CHECK-OUT (Send to Cardex) dan tidak perlu Check-In.');
     }else if(parts.some(p=>p.bc===code)){
       toast('Part '+code+' tidak sedang berstatus CHECK-OUT.');
     }else{
