@@ -192,7 +192,7 @@ async function api(a,d){
         .apiCall({a,t:tok,d});
     });
   }
-  if(!/^https:/.test(API))throw new Error('URL Apps Script belum diisi di index.html');
+  if(!/^https:/.test(API))throw new Error('URL Apps Script belum diisi di app.js');
   const r=await fetch(API,{method:'POST',body:JSON.stringify({a,t:tok,d})}),j=await r.json();
   if(!j.ok){if(/^Sesi/.test(j.e))logout(true);throw new Error(j.e)}
   return j.d;
@@ -2262,7 +2262,7 @@ function checkOutView(){
   };
   $('#scCo').onclick=()=>scan(c=>{
     const code=c.toUpperCase();
-    const matched=parts.find(p=>p.bc===code && p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED');
+    const matched=parts.find(p=>p.bc===code && p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status));
     if(matched){
       if(isPic){
         selected.add(code);
@@ -4163,21 +4163,24 @@ function admView(){
       let logPage=1;
       const openDeletedDetail=(l)=>{
         const p=l.snapshot||{};
-        let tl=[];
-        try{tl=JSON.parse(l.tracksJson||'[]')}catch(e){}
-        const statusVal=p.status||l.status||'Unserviceable';
-        const isOk=/^serviceable$/i.test(String(statusVal).trim());
+        let tl=Array.isArray(l.history)?l.history:[];
+        if(!tl.length && l.tracksJson){
+          try{tl=JSON.parse(l.tracksJson||'[]')}catch(e){}
+        }
+        const statusVal=p.status||l.lastStatus||l.status||'Unserviceable';
+        const delByVal=l.by||l.delBy||'-';
+        const delAtVal=l.ts||l.delAt||'';
 
         modal(`
           <h3>${esc(l.bc)}</h3>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
             <span class="badge del">DELETED</span>
-            <span class="badge ${isOk?'ok':''}">${isOk?'Serviceable':'Un-Serviceable'}</span>
+            <span class="badge ${getStatusBadgeCls(statusVal)}">${getStatusLabel(statusVal)}</span>
           </div>
           <div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid var(--red);border-radius:9px;padding:10px 12px;margin-bottom:12px;font-size:13px">
             <div style="font-weight:700;color:var(--red-text);margin-bottom:3px">Informasi Penghapusan</div>
             <div><b>Reason Deletion:</b> ${esc(l.reason)||'-'}</div>
-            <small style="color:#7f1d1d;display:block;margin-top:3px">Dihapus oleh <b>${esc(l.delBy)}</b> pada ${esc(fmtDateEn(l.delAt,true))}</small>
+            <small style="color:#7f1d1d;display:block;margin-top:3px">Dihapus oleh <b>${esc(delByVal)}</b> pada ${esc(fmtDateEn(delAtVal,true))}</small>
           </div>
           ${p.photo?`<div class="detail-photo" id="zoomDelPhoto"><img src="${esc(p.photo)}" alt="Foto Part ${esc(l.bc)}"></div>`:''}
           <h4>Riwayat pergerakan terakhir</h4>
@@ -4201,7 +4204,7 @@ function admView(){
       const drawLogs=()=>{
         logQuery=$('#qLog').value;
         const q=logQuery.toLowerCase();
-        const filtered=logs.filter(l=>!q || [l.bc,l.pn,l.sn,l.desc,l.ac,l.loc,l.reason,l.delBy,l.delAt].join(' ').toLowerCase().includes(q));
+        const filtered=logs.filter(l=>!q || [l.bc,l.pn,l.sn,l.desc,l.ac,l.loc,l.reason,l.by||l.delBy,l.ts||l.delAt].join(' ').toLowerCase().includes(q));
         const total=filtered.length;
         const totalPages=Math.max(1,Math.ceil(total/pageSize));
         if(logPage>totalPages)logPage=totalPages;
@@ -4254,13 +4257,13 @@ function admView(){
                 <tbody>
                   ${paged.map((l,idx)=>`
                     <tr class="row-item row-un" data-idx="${startIdx+idx}">
-                      <td style="white-space:nowrap">${esc(fmtDateEn(l.delAt,true))}</td>
+                      <td style="white-space:nowrap">${esc(fmtDateEn(l.ts||l.delAt,true))}</td>
                       <td><b>${esc(l.bc)}</b></td>
                       <td>${esc(l.ac)||'-'}</td>
                       <td>${esc(l.desc)||'-'}</td>
                       <td>${esc(l.pn)||'-'} / ${esc(l.sn)||'-'}</td>
                       <td>${esc(l.loc)||'-'}</td>
-                      <td>${esc(l.delBy)}</td>
+                      <td>${esc(l.by||l.delBy||'-')}</td>
                       <td style="color:var(--red-text);font-weight:600">${esc(l.reason)||'-'}</td>
                     </tr>`).join('')}
                 </tbody>
@@ -4275,7 +4278,7 @@ function admView(){
               </div>
               <small><b>PN:</b> ${esc(l.pn)||'-'} | <b>SN:</b> ${esc(l.sn)||'-'} | <b>Lokasi Terakhir:</b> ${esc(l.loc)||'-'}</small>
               <small style="color:var(--red-text);font-weight:600;margin-top:3px">Alasan: ${esc(l.reason)||'-'}</small>
-              <small style="margin-top:2px">Dihapus oleh: <b>${esc(l.delBy)}</b> pada ${esc(fmtDateEn(l.delAt,true))}</small>
+              <small style="margin-top:2px">Dihapus oleh: <b>${esc(l.by||l.delBy||'-')}</b> pada ${esc(fmtDateEn(l.ts||l.delAt,true))}</small>
             </div>`).join('')+pgHtml;
         }
 
