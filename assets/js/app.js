@@ -306,7 +306,7 @@ const NO_SPACE_IDS = ['f_ac', 'f_pn', 'f_sn', 'f_rno', 'f_wno'];
 document.addEventListener('input', e => {
   const el = e.target;
   if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
-  if (el.type === 'password' || el.type === 'date' || el.type === 'number' || el.type === 'file' || el.id === 'nip') return;
+  if (el.type === 'password' || el.type === 'date' || el.type === 'number' || el.type === 'file' || el.type === 'email' || el.id === 'nip') return;
   const start = el.selectionStart;
   let val = el.value.toUpperCase();
   let removedBefore = 0;
@@ -3845,11 +3845,12 @@ function renderScrapView(){
 }
 
 function admView(){
-  app.classList.toggle('narrow-view', admSub==='users');
+  app.classList.toggle('narrow-view', admSub==='users' || admSub==='email');
   app.innerHTML=`
-    <div class="sub-tabs" role="tablist">
-      <button type="button" id="tabAdmUsers" class="${admSub==='users'?'active':''}">${ICO.user}<span>Kelola Pengguna</span></button>
-      <button type="button" id="tabAdmLogs" class="${admSub==='logs'?'active':''}">${ICO.trash}<span>Log Penghapusan</span></button>
+    <div class="sub-tabs cols-3" role="tablist">
+      <button type="button" id="tabAdmUsers" class="${admSub==='users'?'active':''}">${ICO.user}<span>Pengguna</span></button>
+      <button type="button" id="tabAdmEmail" class="${admSub==='email'?'active':''}">${ICO.download}<span>Auto-Email</span></button>
+      <button type="button" id="tabAdmLogs" class="${admSub==='logs'?'active':''}">${ICO.trash}<span>Log Hapus</span></button>
     </div>
     <div id="admWrap"></div>`;
 
@@ -3858,11 +3859,163 @@ function admView(){
     admSub='users';
     admView();
   };
+  $('#tabAdmEmail').onclick=()=>{
+    if(admSub==='email')return;
+    admSub='email';
+    admView();
+  };
   $('#tabAdmLogs').onclick=()=>{
     if(admSub==='logs')return;
     admSub='logs';
     admView();
   };
+
+  if(admSub==='email'){
+    run(async()=>{
+      const cfg = await api('get_email_cfg');
+      let state = {
+        enabled: Boolean(cfg && cfg.enabled),
+        hour: (cfg && cfg.hour !== undefined) ? cfg.hour : 7,
+        daysMode: (cfg && cfg.daysMode) || 'DAILY',
+        to: Array.isArray(cfg && cfg.to) ? [...cfg.to] : [],
+        cc: Array.isArray(cfg && cfg.cc) ? [...cfg.cc] : [],
+        lastSent: (cfg && cfg.lastSent) || '-'
+      };
+
+      $('#admWrap').innerHTML=`
+        <div class="card">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <div>
+              <h3 style="margin:0 0 4px">Jadwal Auto-Email Report PIC</h3>
+              <small style="color:var(--muted);display:block">Kirim otomatis 4 laporan PDF &amp; Excel (H1/H3 DIRTY &amp; Unserviceable Removal &gt; 3 Hari).</small>
+            </div>
+            <span id="emLastBadge" class="badge chk-in" style="font-size:11px">Terakhir terkirim: ${esc(state.lastSent)}</span>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">
+            <label>Status Jadwal Otomatis
+              <select id="emEnabled">
+                <option value="false" ${!state.enabled?'selected':''}>NONAKTIF (Mati)</option>
+                <option value="true" ${state.enabled?'selected':''}>AKTIF (Kirim Otomatis)</option>
+              </select>
+            </label>
+            <div class="row" style="margin-bottom:0">
+              <label style="flex:1;margin-bottom:0">Jam Pengiriman (WIB)
+                <select id="emHour">
+                  ${[6,7,8,9,12,13,15,17,20].map(h=>`<option value="${h}" ${+state.hour===h?'selected':''}>${String(h).padStart(2,'0')}:00 - ${String(h+1).padStart(2,'0')}:00 WIB</option>`).join('')}
+                </select>
+              </label>
+              <label style="flex:1;margin-bottom:0">Frekuensi Hari
+                <select id="emDays">
+                  <option value="DAILY" ${state.daysMode==='DAILY'?'selected':''}>Setiap Hari</option>
+                  <option value="WEEKDAYS" ${state.daysMode==='WEEKDAYS'?'selected':''}>Senin - Jumat</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <h4><span>Penerima Email (TO &amp; CC)</span></h4>
+          <div class="row">
+            <select id="emType" style="flex:0 0 92px;font-weight:700;color:var(--navy)">
+              <option value="to">TO :</option>
+              <option value="cc">CC :</option>
+            </select>
+            <input id="emInput" type="email" placeholder="nama@gmf-aeroasia.co.id" autocomplete="off">
+            <button type="button" class="s" id="btnAddEm">${ICO.plusSm}<span>Tambah</span></button>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:6px">Daftar TO (<span id="cntEmTo">0</span>)</div>
+            <div id="listEmTo" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Daftar CC (<span id="cntEmCc">0</span>)</div>
+            <div id="listEmCc" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+
+          <div class="row" style="margin-bottom:0">
+            <button type="button" class="s" id="btnSendEmNow" style="flex:1;background:#fff7ed;color:#c2410c;border-color:#fed7aa">
+              <span>Kirim Sekarang</span>
+            </button>
+            <button type="button" class="p" id="btnSaveEm" style="flex:1;padding:10px 14px">
+              ${ICO.check}<span>Simpan Jadwal</span>
+            </button>
+          </div>
+        </div>`;
+
+      const renderBadges=()=>{
+        $('#cntEmTo').textContent=state.to.length;
+        $('#cntEmCc').textContent=state.cc.length;
+        $('#listEmTo').innerHTML=state.to.length
+          ? state.to.map((em,i)=>`<span class="email-badge"><span>${esc(em)}</span><button type="button" data-t="to" data-i="${i}" aria-label="Hapus">&times;</button></span>`).join('')
+          : '<small style="color:var(--muted)">Belum ada email TO</small>';
+        $('#listEmCc').innerHTML=state.cc.length
+          ? state.cc.map((em,i)=>`<span class="email-badge cc"><span>${esc(em)}</span><button type="button" data-t="cc" data-i="${i}" aria-label="Hapus">&times;</button></span>`).join('')
+          : '<small style="color:var(--muted)">Belum ada email CC</small>';
+      };
+      renderBadges();
+
+      const addEmail=()=>{
+        const type=$('#emType').value==='cc'?'cc':'to';
+        const val=$('#emInput').value.trim().toLowerCase();
+        if(!val){toast('Masukkan alamat email terlebih dahulu','error');return}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){toast('Format alamat email tidak valid','error');return}
+        if(state.to.includes(val)||state.cc.includes(val)){toast('Email sudah ada di daftar TO atau CC','error');return}
+        state[type].push(val);
+        $('#emInput').value='';
+        renderBadges();
+      };
+      $('#btnAddEm').onclick=addEmail;
+      $('#emInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addEmail()}};
+
+      $('#admWrap').onclick=e=>{
+        const rm=e.target.closest('button[data-t][data-i]');
+        if(!rm)return;
+        state[rm.dataset.t].splice(+rm.dataset.i,1);
+        renderBadges();
+      };
+
+      $('#btnSaveEm').onclick=()=>run(async()=>{
+        const enabled=$('#emEnabled').value==='true';
+        const hour=parseInt($('#emHour').value,10);
+        const daysMode=$('#emDays').value;
+        if(enabled && state.to.length===0){
+          throw new Error('Minimal masukkan 1 email pada daftar TO sebelum mengaktifkan jadwal');
+        }
+        const saved=await api('save_email_cfg',{enabled,hour,daysMode,to:state.to,cc:state.cc});
+        state={...state,...saved};
+        renderBadges();
+        toast(enabled?'Jadwal auto-email aktif & tersimpan':'Pengaturan auto-email disimpan');
+      });
+
+      $('#btnSendEmNow').onclick=async()=>{
+        if(state.to.length===0){
+          toast('Tambahkan minimal 1 email TO terlebih dahulu','error');
+          return;
+        }
+        const ok=await askConfirm({
+          title:'Kirim Email Laporan Sekarang?',
+          msg:'Sistem akan membuat 4 laporan (PDF & Excel) dan mengirimkannya langsung ke '+state.to.length+' TO dan '+state.cc.length+' CC. Lanjutkan?',
+          okText:'Ya, Kirim Sekarang'
+        });
+        if(!ok)return;
+        run(async()=>{
+          await api('save_email_cfg',{
+            enabled:$('#emEnabled').value==='true',
+            hour:parseInt($('#emHour').value,10),
+            daysMode:$('#emDays').value,
+            to:state.to,
+            cc:state.cc
+          });
+          const res=await api('send_email_now');
+          $('#emLastBadge').textContent='Terakhir terkirim: '+(res.lastSent||'-');
+          toast('Email berhasil dikirim ('+(res.attachedCount||0)+' file terlampir)');
+        });
+      };
+    });
+    return;
+  }
 
   if(admSub==='users'){
     run(async()=>{
