@@ -1023,6 +1023,19 @@ a:hover{text-decoration:underline}
   padding:9px 6px;
   font-size:12px;
 }
+.email-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--blue-soft);color:var(--navy);border:1px solid #bfdbfe;
+}
+.email-badge.cc{
+  background:#f1f5f9;color:#334155;border-color:var(--border-strong);
+}
+.email-badge button{
+  background:none;border:0;padding:0 2px;font-size:15px;line-height:1;
+  color:var(--muted);cursor:pointer;
+}
+.email-badge button:hover{color:var(--red-text);background:none}
 .scrap-strip{
   grid-column:1 / -1;
   display:flex;
