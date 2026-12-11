@@ -3930,7 +3930,7 @@ function admView(){
             <div class="row" style="margin-bottom:0">
               <label style="flex:1;margin-bottom:0">Jam Pengiriman (WIB)
                 <select id="emHour">
-                  ${[6,7,8,9,12,13,15,17,20].map(h=>`<option value="${h}" ${+state.hour===h?'selected':''}>${String(h).padStart(2,'0')}:00 - ${String(h+1).padStart(2,'0')}:00 WIB</option>`).join('')}
+                  ${Array.from({length:24},(_,h)=>`<option value="${h}" ${+state.hour===h?'selected':''}>${String(h).padStart(2,'0')}:00 - ${String((h+1)%24).padStart(2,'0')}:00 WIB</option>`).join('')}
                 </select>
               </label>
               <label style="flex:1;margin-bottom:0">Frekuensi Hari
