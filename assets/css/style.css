@@ -1104,28 +1104,28 @@ a:hover{text-decoration:underline}
 @media (min-width: 960px) {
   body {
     background: #eef2f6;
-    padding-bottom: 32px;
+    padding-bottom: 28px;
   }
 
-  /* 1. Header Desktop dengan Brand Horizontal */
+  /* 1. Header Desktop Kompak */
   header {
-    height: 64px;
-    padding: 0 28px;
+    height: 58px;
+    padding: 0 22px;
     z-index: 30;
   }
   .brand {
     flex-direction: row;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }
   .brand img {
-    height: 30px;
+    height: 28px;
     margin-bottom: 0;
   }
   header .tt {
-    font-size: 15.5px;
+    font-size: 15px;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
   }
   header .tt small {
@@ -1139,24 +1139,24 @@ a:hover{text-decoration:underline}
     font-weight: 600;
   }
 
-  /* 2. Left Sidebar Navigation (Menggantikan Bottom Bar di Desktop) */
+  /* 2. Left Sidebar Ramping (204px) */
   nav#nav {
     position: fixed;
-    top: 64px;
+    top: 58px;
     left: 0;
     bottom: 0;
     right: auto;
-    width: 224px;
-    height: calc(100vh - 64px);
+    width: 204px;
+    height: calc(100vh - 58px);
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
     gap: 4px;
-    padding: 18px 12px;
+    padding: 14px 10px;
     background: var(--surface);
     border-top: none;
     border-right: 1px solid var(--border);
-    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
+    box-shadow: 2px 0 10px rgba(15, 23, 42, 0.03);
     z-index: 20;
   }
   nav#nav button {
@@ -1166,15 +1166,15 @@ a:hover{text-decoration:underline}
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
-    gap: 11px;
-    padding: 11px 14px;
-    font-size: 13.5px;
-    border-radius: 10px;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 9px;
     text-align: left;
   }
   nav#nav button .ico {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
   }
   nav#nav button.on {
     background: var(--blue-soft);
@@ -1182,83 +1182,120 @@ a:hover{text-decoration:underline}
     font-weight: 700;
   }
   nav#nav button.on::before {
-    top: 8px;
-    bottom: 8px;
+    top: 7px;
+    bottom: 7px;
     left: 0;
     width: 3.5px;
     height: auto;
     border-radius: 0 4px 4px 0;
   }
 
-  /* 3. Workspace Area di Sebelah Kanan Sidebar */
+  /* 3. Workspace Full-Width Tanpa Space Abu-Abu Terbuang */
   main#app {
-    margin-left: 224px;
-    width: calc(100% - 224px);
+    margin-left: 204px;
+    width: calc(100% - 204px);
     max-width: none;
-    padding: 22px 28px 40px;
+    padding: 16px 20px 36px;
   }
   main#app > * {
-    max-width: 1240px;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  /* Khusus layar Login/Register tetap terpusat */
+  main#app.narrow-view > * {
+    max-width: 920px;
     margin-left: auto;
     margin-right: auto;
   }
-  /* Form Input & Auth tetap fokus di tengah dengan lebar ergonomis */
-  main#app.narrow-view > * {
-    max-width: 820px;
-  }
   main#app.has-float-save {
-    padding-bottom: 92px;
+    padding-bottom: 84px;
   }
 
-  /* 4. Filter Utama Hangar: 1 Baris Horizontal Kompak */
+  /* 4. Filter Utama Hangar: 1 Baris Tipis & Rapi */
   .hangar-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 11px 18px;
+    gap: 12px;
+    padding: 9px 14px;
+    margin-bottom: 10px;
   }
   .hangar-bar-head {
     margin-bottom: 0;
     flex-shrink: 0;
-    gap: 10px;
+    gap: 8px;
   }
   .hangar-pills {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .hangar-pills button {
-    padding: 7px 16px;
-    font-size: 12.5px;
+    padding: 6px 14px;
+    font-size: 12px;
   }
 
-  /* 5. Toolbar Pencarian & Filter: Sejajar Rapi Tanpa Tombol Melar */
+  /* 5. Toolbar Filter Atas: Gabung Sejajar Horizontal (Hemat Ruang Vertikal!) */
   .card {
-    padding: 18px 20px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
   }
-  .card .row {
-    align-items: center;
-    gap: 10px;
-  }
-  /* Tombol Reset Filter & Muat Ulang tidak lagi 50%-50% selebar layar */
-  .card .row > button.s,
-  .card .row > button.d,
-  .card .row > button.ex {
-    flex: 0 0 auto;
+  /* Gabungkan row input cari, dropdown filter, dan tombol Reset/Muat ulang dalam 1 alur horizontal */
+  .card:has(#q) > .row,
+  .card:has(#coQ) > .row,
+  .card:has(#ciQ) > .row {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    vertical-align: middle;
     width: auto;
-    min-width: 124px;
-    padding: 9px 15px;
+    margin-bottom: 8px;
+    margin-right: 8px;
+    gap: 6px;
+  }
+  /* Row pertama berisi kotak pencarian + tombol Scan */
+  .card:has(#q) > .row:first-of-type,
+  .card:has(#coQ) > .row:first-of-type,
+  .card:has(#ciQ) > .row:first-of-type {
+    width: 38%;
+    min-width: 300px;
+  }
+  /* Row dropdown filter */
+  .card:has(#q) > .row:nth-of-type(2),
+  .card:has(#coQ) > .row:nth-of-type(2),
+  .card:has(#ciQ) > .row:nth-of-type(2) {
+    width: auto;
+  }
+  .card:has(#q) > .row:nth-of-type(2) select,
+  .card:has(#coQ) > .row:nth-of-type(2) select,
+  .card:has(#ciQ) > .row:nth-of-type(2) select {
+    width: auto;
+    min-width: 190px;
+    max-width: 260px;
+  }
+  /* Tombol Scan, Reset Filter, Muat ulang dibuat kompak (tidak pernah full-width!) */
+  .card .row > button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 8px 13px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap;
+  }
+  .card input,
+  .card select {
+    padding: 8px 11px;
     font-size: 13px;
   }
 
-  /* 6. Batch Action Bar (Select All + Update Lokasi): Horizontal 1 Baris */
+  /* 6. Batch Action Bar (Select All + Update Lokasi / Check-Out): 1 Baris Ramping */
   .batch-bar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
-    gap: 14px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    gap: 12px;
   }
   .batch-bar-actions {
     display: flex;
@@ -1269,36 +1306,44 @@ a:hover{text-decoration:underline}
   }
   .batch-bar-actions button {
     width: auto !important;
-    min-width: 150px;
-    padding: 8px 16px !important;
+    min-width: 0 !important;
+    padding: 7px 14px !important;
     font-size: 12.5px !important;
   }
 
-  /* 7. Tombol Utama (button.p) Kompak & Tidak Selebar Layar */
+  /* 7. Grid 3 Kolom untuk Cards di Desktop agar Layar Penuh Terisi Rapi */
+  #ls.cards-grid,
+  #coLs.cards-grid,
+  #ciLs.cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #ls.cards-grid .item,
+  #coLs.cards-grid .item,
+  #ciLs.cards-grid .item {
+    padding: 11px 13px;
+  }
+
+  /* 8. Tombol Utama (button.p) Kompak */
   button.p {
     width: auto;
-    min-width: 180px;
-    padding: 10px 22px;
-    font-size: 13.5px;
+    min-width: 170px;
+    padding: 9px 20px;
+    font-size: 13px;
   }
-  /* Khusus layar login / registrasi agar tombol submit tetap selaras input */
   #loginCard button.p,
   #regCard button.p {
     width: 100%;
   }
-  /* Baris tombol di dalam Card / Admin rata kanan */
   .card > .row:last-child {
     justify-content: flex-end;
   }
-  .card > .row:last-child > button {
-    flex: 0 0 auto !important;
-  }
 
-  /* 8. Floating Save Bar (Menu Input Data) Menyesuaikan Area Sidebar */
+  /* 9. Floating Save Bar (Menu Input Data) */
   .float-save-bar {
-    left: 224px;
+    left: 204px;
     bottom: 0;
-    padding: 10px 28px;
+    padding: 9px 20px;
     flex-direction: row;
     justify-content: center;
   }
@@ -1307,32 +1352,34 @@ a:hover{text-decoration:underline}
     min-width: 240px;
   }
   .ocr-persist-banner {
-    max-width: 540px;
+    max-width: 560px;
   }
 
-  /* 9. Admin Sub-Tabs Proporsional */
+  /* 10. Admin Sub-Tabs & Card Full Proporsional */
   .sub-tabs {
-    max-width: 820px;
+    max-width: 720px;
   }
   #admWrap > .card {
-    max-width: 820px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: 100%;
   }
 
-  /* 10. Tabel Data Lega & Header Sticky */
+  /* 11. Tabel Data Tinggi Maksimal & Sticky Header */
   .tbl-wrap {
-    max-height: 64vh;
+    max-height: calc(100vh - 285px);
   }
   .part-tbl th {
     position: sticky;
     top: 0;
     z-index: 2;
+    padding: 9px 11px;
+  }
+  .part-tbl td {
+    padding: 8px 11px;
   }
 
-  /* 11. Toast Notification Terpusat di Area Workspace */
+  /* 12. Toast Notification Terpusat di Workspace */
   #ts {
-    left: calc(50% + 112px);
-    bottom: 24px;
+    left: calc(50% + 102px);
+    bottom: 20px;
   }
 }
