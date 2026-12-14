@@ -3900,7 +3900,12 @@ function admView(){
 
   if(admSub==='email'){
     run(async()=>{
-      const cfg = await api('get_email_cfg');
+      const [cfg, initialLogs] = await Promise.all([
+        api('get_email_cfg'),
+        api('email_logs').catch(()=>[])
+      ]);
+      const isSuperAdmin = String((me && me.nip) || '').trim() === '583453';
+      let emLogs = Array.isArray(initialLogs) ? initialLogs : [];
       let state = {
         enabled: Boolean(cfg && cfg.enabled),
         hour: (cfg && cfg.hour !== undefined) ? cfg.hour : 7,
@@ -3962,11 +3967,13 @@ function admView(){
             <div id="listEmCc" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           </div>
 
-          <div class="row" style="margin-bottom:8px">
-            <button type="button" class="s" id="btnTestEmSelf" style="width:100%;background:#f0fdf4;color:#15803d;border-color:#bbf7d0">
-              <span>Test Kirim Sekarang (ryandhika.putra@gmf-aeroasia.co.id)</span>
-            </button>
-          </div>
+          ${isSuperAdmin ? `
+            <div class="row" style="margin-bottom:8px">
+              <button type="button" class="s" id="btnTestEmSelf" style="width:100%;background:#f0fdf4;color:#15803d;border-color:#bbf7d0">
+                <span>Test Kirim Sekarang (ryandhika.putra@gmf-aeroasia.co.id)</span>
+              </button>
+            </div>
+          ` : ''}
 
           <div class="row" style="margin-bottom:0">
             <button type="button" class="s" id="btnSendEmNow" style="flex:1;background:#fff7ed;color:#c2410c;border-color:#fed7aa">
@@ -3976,7 +3983,68 @@ function admView(){
               ${ICO.check}<span>Simpan Jadwal</span>
             </button>
           </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <h4 style="margin:0"><span>Log Aktivitas Auto-Email (<span id="cntEmLogs">${emLogs.length}</span>)</span></h4>
+            <button type="button" class="s" id="rfEmLogs" style="padding:5px 9px;font-size:11.5px">${ICO.refresh}<span>Muat ulang</span></button>
+          </div>
+          <div id="emLogBox"></div>
         </div>`;
+
+      const renderEmailLogs=()=>{
+        $('#cntEmLogs').textContent=emLogs.length;
+        const box=$('#emLogBox');
+        if(!emLogs.length){
+          box.innerHTML='<small style="color:var(--muted)">Belum ada riwayat eksekusi Auto-Email.</small>';
+          return;
+        }
+        const sliceLogs=emLogs.slice(0,30);
+        box.innerHTML=`
+          <div class="tbl-wrap" style="max-height:320px;overflow:auto">
+            <table class="part-tbl" style="min-width:560px;font-size:11.5px">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aksi</th>
+                  <th>Eksekutor</th>
+                  <th>Jadwal</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sliceLogs.map(l=>{
+                  const isSend=/KIRIM/i.test(l.action);
+                  const isTest=/TEST/i.test(l.action);
+                  const badgeCls=isTest?'chk-in':(isSend?'ok':'chk-avail');
+                  return `
+                    <tr>
+                      <td style="white-space:nowrap">${esc(l.ts)}</td>
+                      <td><span class="badge ${badgeCls}" style="font-size:10.5px">${esc(l.action)}</span></td>
+                      <td><b>${esc(l.by)}</b></td>
+                      <td style="white-space:nowrap">${esc(l.status)} &bull; ${esc(l.hour)}</td>
+                      <td>${esc(l.detail)}</td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${emLogs.length>30?`<small style="display:block;margin-top:6px;color:var(--muted)">Menampilkan 30 log terbaru dari ${emLogs.length} total log (seluruh riwayat tersimpan di sheet <b>AutoEmail_Logs</b>).</small>`:''}`;
+      };
+
+      const refreshLogs=async()=>{
+        try{
+          const latest=await api('email_logs');
+          if(Array.isArray(latest)){
+            emLogs=latest;
+            renderEmailLogs();
+          }
+        }catch(e){}
+      };
+
+      renderEmailLogs();
+      $('#rfEmLogs').onclick=()=>run(refreshLogs);
 
       const renderBadges=()=>{
         $('#cntEmTo').textContent=state.to.length;
@@ -4020,22 +4088,26 @@ function admView(){
         const saved=await api('save_email_cfg',{enabled,hour,daysMode,to:state.to,cc:state.cc});
         state={...state,...saved};
         renderBadges();
+        await refreshLogs();
         toast(enabled?'Jadwal auto-email aktif & tersimpan':'Pengaturan auto-email disimpan');
       });
 
-      $('#btnTestEmSelf').onclick=async()=>{
-        const targetTest='ryandhika.putra@gmf-aeroasia.co.id';
-        const ok=await askConfirm({
-          title:'Test Kirim ke Email Pribadi?',
-          msg:'Laporan (PDF & Excel) hanya akan dikirim ke '+targetTest+' tanpa mengubah daftar TO/CC yang sudah tersimpan. Lanjutkan?',
-          okText:'Ya, Kirim Test'
-        });
-        if(!ok)return;
-        run(async()=>{
-          const res=await api('send_email_test',{email:targetTest});
-          toast('Test email terkirim ke '+targetTest+' ('+(res.attachedCount||0)+' file terlampir)');
-        });
-      };
+      if($('#btnTestEmSelf')){
+        $('#btnTestEmSelf').onclick=async()=>{
+          const targetTest='ryandhika.putra@gmf-aeroasia.co.id';
+          const ok=await askConfirm({
+            title:'Test Kirim ke Email Pribadi?',
+            msg:'Laporan (PDF & Excel) hanya akan dikirim ke '+targetTest+' tanpa mengubah daftar TO/CC yang sudah tersimpan. Lanjutkan?',
+            okText:'Ya, Kirim Test'
+          });
+          if(!ok)return;
+          run(async()=>{
+            const res=await api('send_email_test',{email:targetTest});
+            await refreshLogs();
+            toast('Test email terkirim ke '+targetTest+' ('+(res.attachedCount||0)+' file terlampir)');
+          });
+        };
+      }
 
       $('#btnSendEmNow').onclick=async()=>{
         if(state.to.length===0){
@@ -4054,10 +4126,12 @@ function admView(){
             hour:parseInt($('#emHour').value,10),
             daysMode:$('#emDays').value,
             to:state.to,
-            cc:state.cc
+            cc:state.cc,
+            _skipLog:true
           });
           const res=await api('send_email_now');
           $('#emLastBadge').textContent='Terakhir terkirim: '+(res.lastSent||'-');
+          await refreshLogs();
           toast('Email berhasil dikirim ('+(res.attachedCount||0)+' file terlampir)');
         });
       };
