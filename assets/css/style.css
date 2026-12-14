@@ -1099,182 +1099,240 @@ a:hover{text-decoration:underline}
 
 /* ==========================================================================
    DESKTOP / LAPTOP RESPONSIVE UI (>= 960px)
-   Mobile (< 960px) tetap 100% tidak berubah
+   Mobile (< 960px) tetap 100% identik seperti semula
    ========================================================================== */
 @media (min-width: 960px) {
   body {
     background: #eef2f6;
+    padding-bottom: 32px;
   }
 
-  /* Header topbar full-width rapi */
-  header, .topbar, #topBar {
-    padding-left: 28px !important;
-    padding-right: 28px !important;
+  /* 1. Header Desktop dengan Brand Horizontal */
+  header {
+    height: 64px;
+    padding: 0 28px;
+    z-index: 30;
+  }
+  .brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand img {
+    height: 30px;
+    margin-bottom: 0;
+  }
+  header .tt {
+    font-size: 15.5px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  header .tt small {
+    display: inline-block;
+    margin-top: 0;
+    padding: 2px 9px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
   }
 
-  /* Pindahkan Bottom Nav menjadi Left Sidebar */
-  nav.bnav, .bnav, #bottomNav {
-    position: fixed !important;
-    top: 62px !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    right: auto !important;
-    width: 232px !important;
-    height: auto !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-    padding: 16px 12px !important;
-    background: #ffffff !important;
-    border-top: none !important;
-    border-right: 1px solid var(--border, #dbe3ec) !important;
-    box-shadow: 2px 0 12px rgba(0, 34, 64, 0.04) !important;
-    z-index: 40 !important;
+  /* 2. Left Sidebar Navigation (Menggantikan Bottom Bar di Desktop) */
+  nav#nav {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    bottom: 0;
+    right: auto;
+    width: 224px;
+    height: calc(100vh - 64px);
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 4px;
+    padding: 18px 12px;
+    background: var(--surface);
+    border-top: none;
+    border-right: 1px solid var(--border);
+    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
+    z-index: 20;
+  }
+  nav#nav button {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    border-radius: 10px;
+    text-align: left;
+  }
+  nav#nav button .ico {
+    width: 18px;
+    height: 18px;
+  }
+  nav#nav button.on {
+    background: var(--blue-soft);
+    color: var(--navy);
+    font-weight: 700;
+  }
+  nav#nav button.on::before {
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: 3.5px;
+    height: auto;
+    border-radius: 0 4px 4px 0;
   }
 
-  nav.bnav button, .bnav button, #bottomNav button,
-  nav.bnav .nav-btn, .bnav .nav-btn {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    flex-direction: row !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 11px 14px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    text-align: left !important;
-    transition: background 0.15s ease, color 0.15s ease;
+  /* 3. Workspace Area di Sebelah Kanan Sidebar */
+  main#app {
+    margin-left: 224px;
+    width: calc(100% - 224px);
+    max-width: none;
+    padding: 22px 28px 40px;
   }
-
-  nav.bnav button:hover, .bnav button:hover {
-    background: #f1f5f9 !important;
-  }
-
-  nav.bnav button.act, .bnav button.act,
-  nav.bnav button.active, .bnav button.active {
-    background: rgba(11, 59, 111, 0.09) !important;
-    color: var(--navy, #002240) !important;
-    font-weight: 700 !important;
-  }
-
-  /* Geser konten utama ke kanan sidebar & pusatkan */
-  main, .wrap, #appMain, .container {
-    margin-left: 232px !important;
-    padding: 24px 32px 48px !important;
-    max-width: calc(100vw - 232px) !important;
-  }
-
-  /* Batasi lebar section agar tidak melar berlebihan di monitor lebar */
-  main > section,
-  .wrap > section,
-  #appMain > section {
-    max-width: 1160px;
+  main#app > * {
+    max-width: 1240px;
     margin-left: auto;
     margin-right: auto;
   }
-
-  /* Card proporsional */
-  .card {
-    padding: 20px 24px !important;
-    border-radius: 14px !important;
-    box-shadow: 0 2px 10px rgba(0, 34, 64, 0.04) !important;
+  /* Form Input & Auth tetap fokus di tengah dengan lebar ergonomis */
+  main#app.narrow-view > * {
+    max-width: 820px;
+  }
+  main#app.has-float-save {
+    padding-bottom: 92px;
   }
 
-  /* Form Check-In, Check-Out, Login & Admin tetap fokus di lebar ideal */
-  #secLogin .card,
-  #secIn .card,
-  #secOut .card,
+  /* 4. Filter Utama Hangar: 1 Baris Horizontal Kompak */
+  .hangar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 18px;
+  }
+  .hangar-bar-head {
+    margin-bottom: 0;
+    flex-shrink: 0;
+    gap: 10px;
+  }
+  .hangar-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hangar-pills button {
+    padding: 7px 16px;
+    font-size: 12.5px;
+  }
+
+  /* 5. Toolbar Pencarian & Filter: Sejajar Rapi Tanpa Tombol Melar */
+  .card {
+    padding: 18px 20px;
+  }
+  .card .row {
+    align-items: center;
+    gap: 10px;
+  }
+  /* Tombol Reset Filter & Muat Ulang tidak lagi 50%-50% selebar layar */
+  .card .row > button.s,
+  .card .row > button.d,
+  .card .row > button.ex {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 124px;
+    padding: 9px 15px;
+    font-size: 13px;
+  }
+
+  /* 6. Batch Action Bar (Select All + Update Lokasi): Horizontal 1 Baris */
+  .batch-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    gap: 14px;
+  }
+  .batch-bar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: auto;
+  }
+  .batch-bar-actions button {
+    width: auto !important;
+    min-width: 150px;
+    padding: 8px 16px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* 7. Tombol Utama (button.p) Kompak & Tidak Selebar Layar */
+  button.p {
+    width: auto;
+    min-width: 180px;
+    padding: 10px 22px;
+    font-size: 13.5px;
+  }
+  /* Khusus layar login / registrasi agar tombol submit tetap selaras input */
+  #loginCard button.p,
+  #regCard button.p {
+    width: 100%;
+  }
+  /* Baris tombol di dalam Card / Admin rata kanan */
+  .card > .row:last-child {
+    justify-content: flex-end;
+  }
+  .card > .row:last-child > button {
+    flex: 0 0 auto !important;
+  }
+
+  /* 8. Floating Save Bar (Menu Input Data) Menyesuaikan Area Sidebar */
+  .float-save-bar {
+    left: 224px;
+    bottom: 0;
+    padding: 10px 28px;
+    flex-direction: row;
+    justify-content: center;
+  }
+  .float-save-bar button.p {
+    width: auto;
+    min-width: 240px;
+  }
+  .ocr-persist-banner {
+    max-width: 540px;
+  }
+
+  /* 9. Admin Sub-Tabs Proporsional */
+  .sub-tabs {
+    max-width: 820px;
+  }
   #admWrap > .card {
     max-width: 820px;
     margin-left: auto;
     margin-right: auto;
   }
 
-  /* Hentikan tombol melar selebar layar */
-  .card button.p,
-  .card button.s,
-  .card button.d,
-  .card button.ok,
-  button.p[style*="width:100%"],
-  button.s[style*="width:100%"] {
-    width: auto !important;
-    min-width: 156px;
-    padding: 10px 20px !important;
-    font-size: 13px !important;
-  }
-
-  /* Baris tombol aksi sejajar rapi di kanan */
-  .card > .row:last-child,
-  .card .btn-row {
-    justify-content: flex-end !important;
-    gap: 10px !important;
-  }
-
-  /* Override flex:1 pada tombol di dalam .row agar tidak melar 50%-50% */
-  .card > .row:last-child > button {
-    flex: 0 0 auto !important;
-  }
-
-  /* Input & select lebih ergonomis di desktop */
-  input, select, textarea {
-    font-size: 13.5px !important;
-    padding: 9px 12px !important;
-  }
-
-  /* Grid 2 kolom untuk daftar kartu item / statistik / log di desktop */
-  .kpi-grid, .stats-grid, .grid-2 {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 14px !important;
-  }
-
-  /* Tabel data gunakan full lebar 1160px agar lega tanpa banyak scroll */
+  /* 10. Tabel Data Lega & Header Sticky */
   .tbl-wrap {
-    max-height: 62vh !important;
-    border-radius: 10px;
+    max-height: 64vh;
+  }
+  .part-tbl th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 
-  .part-tbl th, .part-tbl td {
-    padding: 9px 12px !important;
-    font-size: 12.5px !important;
-  }
-
-  /* Sub-tab Admin lebih rapi */
-  .subtabs, .adm-tabs {
-    max-width: 820px;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    justify-content: flex-start !important;
-    gap: 8px !important;
-  }
-
-  .subtabs button, .adm-tabs button {
-    flex: 0 0 auto !important;
-    padding: 8px 16px !important;
-  }
-
-  /* Modal dialog proporsional di tengah layar */
-  .modal-box, .dlg-box, #customModal > div {
-    max-width: 480px !important;
-    border-radius: 14px !important;
-  }
-
-  /* Scrollbar halus khas desktop */
-  ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #f1f5f9;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+  /* 11. Toast Notification Terpusat di Area Workspace */
+  #ts {
+    left: calc(50% + 112px);
+    bottom: 24px;
   }
 }
