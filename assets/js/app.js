@@ -1,2894 +1,4449 @@
-const API = 'https://script.google.com/macros/s/AKfycby3h2zIchMXwE7lL0ejSvs3N3CbtA2EH4AZ2AMrSbLv8T8bhhhj46CUichlHndNx9HB/exec';
+const API='https://script.google.com/macros/s/AKfycbwQdxucpnHWW5fVRm0ddp3xuoHyKBW0JdbmSxtq3yT5PpDnzXArEG4FuJ3YC6465Qw3/exec';
+const WA='https://wa.me/6281318427266';
+const RT=['','Inspection/Repair/Bench Check/Overhaul/Modification/Test/Others','Temporary Storage'];
+const WT=['','Inspection','Repair','Bench Check','Overhaul','Modification','Test','Calibration','Cleaning','Others'];
 
-const AREA_DEFAULTS = [
-  'HANGAR 1 LINE 1',
-  'HANGAR 1 LINE 2',
-  'HANGAR 3 LINE 1',
-  'HANGAR 3 LINE 2',
-  'HANGAR 3 LINE 3'
-];
-const ITEM_FINDINGS = ['SYSTEM', 'CABIN', 'STRUCTURE', 'NON A/C'];
-const ROLE_LABELS = {
-  admin: 'ADMINISTRATOR',
-  inspector: 'SURVEILLANCE INSPECTOR',
-  responder: 'ACTION RESPONDER'
-};
-
+//  Professional Crisp SVG Icons
 const ICO = {
-  cam: `<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
-  gal: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
-  plus: `<svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
-  check: `<svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
-  chart: `<svg class="ico ico-lg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
-  list: `<svg class="ico ico-lg" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>`,
+  scan: `<svg class="ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
+  camera: `<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+  gallery: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  refresh: `<svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
+  plus: `<svg class="ico ico-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+  plusSm: `<svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  list: `<svg class="ico ico-lg" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
   admin: `<svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-  dl: `<svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
-  excel: `<svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13l6 6"/><path d="M15 13l-6 6"/></svg>`,
-  pdf: `<svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 16v-4h2a1.5 1.5 0 0 1 0 3H8"/><path d="M14 16v-4h1.5a1.5 1.5 0 0 1 0 3H14"/></svg>`,
-  ppt: `<svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="13" width="8" height="4" rx="1"/></svg>`,
-  search: `<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
-  tbl: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>`,
-  card: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>`,
+  user: `<svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  chevron: `<svg class="ico" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`,
+  key: `<svg class="ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+  logout: `<svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
   edit: `<svg class="ico" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
-  key: `<svg class="ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`,
   trash: `<svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
-  login: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`
+  close: `<svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  imageSm: `<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  download: `<svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  fileSheet: `<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`,
+  filePdf: `<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15v-2h1.5a1 1 0 0 1 0 2H9z"/></svg>`,
+  grid: `<svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
+  table: `<svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>`,
+  ocr: `<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>`,
+  chart: `<svg class="ico ico-lg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  check: `<svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+  userCheck: `<svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>`,
+  userX: `<svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`,
+  swap: `<svg class="ico ico-lg" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+  chkOut: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
+  chkIn: `<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 7 5 12 10 17"/><line x1="5" y1="12" x2="17" y2="12"/></svg>`,
+  hangar: `<svg class="ico" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>`
 };
 
+const S=[
+['Identitas Part',[['ac','A/C REG / NHA (1)'],['owner','Owner (2)','owner_sel'],['desc','Description (3)'],['pn','Part Number (4)'],['sn','Serial Number (5)'],['qty','Qty (6)','number']]],
+['Alasan Pelepasan (7)',[['rno','Order/Jobcard/MDR/PD Sheet No (7.a)'],['rtype','Jenis (7.b)','sel',RT],['rdet','Keterangan (7.b)']]],
+['Kondisi',[['disc','Discrepancy / Condition (8)','area']]],
+['Pekerjaan (9)',[['wno','Order/Jobcard/MDR/PD Sheet No (9.a)'],['wtype','Jenis (9.b)','sel',WT],['wdet','Keterangan (9.b)']]],
+['Pengesahan',[['rby','Removed/Inspected by (10)'],['rdate','Date (11)','date'],['dby','Declared Serviceable by (12)'],['ddate','Date (13)','date']]],
+['Status & Lokasi',[['status','Serviceable / Un-Serviceable (14)','sel',['Unserviceable','Serviceable']],['loc','Current Location','loc_sel']]],
+['Sisi Belakang (15), jika perlu',[['pos','Pos'],['ref','Reference'],['tsn','TSN/CSN'],['tso','TSO/CSO'],['tbo','TBO'],['bdisc','Discrepancy','area']]]];
 
-function getItemBadgeClass(item) {
-  const v = String(item || '').trim().toUpperCase();
-  if (v === 'SYSTEM') return 'pill-item-system';
-  if (v === 'CABIN') return 'pill-item-cabin';
-  if (v === 'STRUCTURE') return 'pill-item-structure';
-  return 'pill-item-nonac';
-}
-
-function formatCompactAxisLabel(str, lineLen = 32, maxLines = 2) {
-  const clean = String(str || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= lineLen) return clean;
-  const words = clean.split(' ');
-  const lines = [];
-  let cur = '';
-  for (const w of words) {
-    if (!cur) {
-      cur = w.length > lineLen ? w.slice(0, lineLen - 1) + '…' : w;
-    } else if ((cur + ' ' + w).length <= lineLen) {
-      cur += ' ' + w;
-    } else {
-      lines.push(cur);
-      if (lines.length >= maxLines) break;
-      cur = w.length > lineLen ? w.slice(0, lineLen - 1) + '…' : w;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const EN_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDateEn(raw,includeTime=false){
+  const s=String(raw==null?'':raw).replace(/^'+/,'').trim();
+  if(!s || s==='-')return s||'';
+  let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
+  if(m){
+    const y=+m[1],mo=+m[2]-1,d=+m[3];
+    const dt=new Date(y,mo,d);
+    if(!isNaN(dt.getTime()) && dt.getFullYear()===y && dt.getMonth()===mo && dt.getDate()===d){
+      const base=String(d).padStart(2,'0')+' '+EN_MONTHS[mo]+' '+y;
+      return (includeTime && m[4])?base+' '+m[4]:base;
     }
   }
-  if (lines.length < maxLines && cur) lines.push(cur);
-  if (lines.length === maxLines) {
-    const joined = lines.join(' ');
-    if (joined.length < clean.length) {
-      lines[maxLines - 1] = lines[maxLines - 1].replace(/[….,;:]+$/, '').slice(0, lineLen - 1) + '…';
+  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
+  if(m){
+    const d=+m[1],mo=+m[2]-1,y=+m[3];
+    const dt=new Date(y,mo,d);
+    if(!isNaN(dt.getTime()) && dt.getFullYear()===y && dt.getMonth()===mo && dt.getDate()===d){
+      const base=String(d).padStart(2,'0')+' '+EN_MONTHS[mo]+' '+y;
+      return (includeTime && m[4])?base+' '+m[4]:base;
     }
   }
-  return lines.length > 1 ? lines : lines[0];
-}
-
-
-
-if (window.Chart && window.ChartDataLabels) {
-  Chart.register(ChartDataLabels);
-}
-
-const $ = s => document.querySelector(s);
-const app = $('#app');
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const isDesktop = () => window.innerWidth >= 900;
-
-const EN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
-function parseIsoDate(str) {
-  const s = String(str || '').trim().toUpperCase();
-  if (!s) return '';
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const m = s.match(/^(\d{1,2})\s+([A-Z]{3})\s+(\d{4})/);
-  if (m) {
-    const idx = EN_MONTHS.indexOf(m[2]);
-    if (idx >= 0) {
-      return `${m[3]}-${String(idx + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m=s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?$/i);
+  if(m){
+    const idx=EN_MONTHS.findIndex(mon=>mon.toLowerCase()===m[2].toLowerCase());
+    if(idx>=0){
+      const base=m[1].padStart(2,'0')+' '+EN_MONTHS[idx]+' '+m[3];
+      return (includeTime && m[4])?base+' '+m[4]:base;
     }
   }
-  const d = new Date(s);
-  if (!isNaN(d.getTime())) return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  return '';
+  return s;
 }
-
-function fmtDateEn(val) {
-  const iso = parseIsoDate(val);
-  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return String(val || '-');
-  const [y, m, d] = iso.split('-');
-  const mon = EN_MONTHS[Number(m) - 1] || m;
-  return `${d} ${mon} ${y}`;
+function toIsoInputDate(raw){
+  const s=String(raw==null?'':raw).replace(/^'+/,'').trim();
+  if(!s)return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  const dt=parsePartDate(s);
+  if(!dt)return '';
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 }
+let tok=localStorage.getItem('tok'),me=JSON.parse(localStorage.getItem('me')||'null'),parts=JSON.parse(localStorage.getItem('cache_parts')||'[]'),locations=JSON.parse(localStorage.getItem('cache_locs')||'[]'),owners=JSON.parse(localStorage.getItem('cache_owners')||'[]'),coReasons=JSON.parse(localStorage.getItem('cache_co_reasons')||'[]'),acOwnerMap=JSON.parse(localStorage.getItem('cache_ac_owners')||'{}'),view='list',listMode=localStorage.getItem('listMode')||'cards',coMode=localStorage.getItem('coMode')||'cards',ciMode=localStorage.getItem('ciMode')||'cards',coQuery='',coStatus='',ciQuery='',hangarScope=localStorage.getItem('hangarScope')||localStorage.getItem('sumHangar')||'ALL',sumAcFilter='',sumSub='overview',over3Mode=localStorage.getItem('over3Mode')||'table',over3Query='',over3Chk=[],over3Loc='',scrapMode=localStorage.getItem('scrapMode')||'table',scrapQuery='',scrapLoc='',scrapOwner='',admSub='users',logMode=localStorage.getItem('logMode')||'table',logQuery='',pageSize=+(localStorage.getItem('pageSize')||20),curPage=1,listQuery='',listStatus='',listChk='',edit=null,sc=null,onc=null,photoData='';
 
-function todayWibStr() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-}
-
-// Global Auto-UPPERCASE untuk semua input & textarea selain password/date/file/no-upper
-document.addEventListener('input', e => {
-  const el = e.target;
-  if (!el || !el.matches('input, textarea')) return;
-  if (el.classList.contains('no-upper')) return;
-  const type = (el.type || '').toLowerCase();
-  if (['password', 'date', 'file', 'checkbox', 'radio', 'hidden'].includes(type)) return;
-  const start = el.selectionStart;
-  const end = el.selectionEnd;
-  const upper = el.value.toUpperCase();
-  if (el.value !== upper) {
-    el.value = upper;
-    try { el.setSelectionRange(start, end); } catch (err) {}
+const isServSt=st=>/^serviceable$/i.test(String(st||'').trim());
+const isScrapSt=st=>/^(?:scrap|scrap\s*\/\s*condemned|condemned)$/i.test(String(st||'').trim());
+const isUnservSt=st=>!isServSt(st) && !isScrapSt(st);
+const isSendToCardex=p=>String((p&&p.coCat)||'').trim().toUpperCase()==='SEND TO CARDEX';
+const getStatusLabel=st=>isServSt(st)?'Serviceable':(isScrapSt(st)?'Scrap/Condemned':'Un-Serviceable');
+const getStatusShort=st=>isServSt(st)?'SVC':(isScrapSt(st)?'SCRAP':'UNSVC');
+const getStatusBadgeCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
+const getStatusRowCls=st=>isServSt(st)?'row-ok':(isScrapSt(st)?'row-scrap':'row-un');
+const getStatusCardCls=st=>isServSt(st)?'ok':(isScrapSt(st)?'scrap':'');
+const canWrite=()=>Boolean(me && ['pic','pic-h1','pic-h3','admin'].includes(me.r));
+const canCheckInOut=canWrite;
+const getPicLocPrefix=()=>me && me.r==='pic-h1' ? 'H1-' : (me && me.r==='pic-h3' ? 'H3-' : '');
+const formatPicLoc=raw=>{
+  const clean=String(raw||'').trim().toUpperCase();
+  if(!clean)return '';
+  const pfx=getPicLocPrefix();
+  if(pfx && !clean.startsWith(pfx)){
+    return pfx+clean.replace(/^H[13]-/i,'');
   }
-});
+  return clean;
+};
 
-let tok = localStorage.getItem('srv_tok');
-let me = JSON.parse(localStorage.getItem('srv_me') || 'null');
-let state = { findings: [], katMap: {}, uics: [], divs: [], calc: {} };
-let view = 'dash';
-let photoData = '';
-let selectedSubItem = '';
+function getEffectiveHangarScope(){
+  const pfx=getPicLocPrefix();
+  if(pfx==='H1-')hangarScope='H1';
+  else if(pfx==='H3-')hangarScope='H3';
+  else if(!['ALL','H1','H3'].includes(hangarScope))hangarScope='ALL';
+  return hangarScope;
+}
+function getHangarScopeLabel(hVal=getEffectiveHangarScope()){
+  if(hVal==='H1')return 'Hangar 1 (H1-)';
+  if(hVal==='H3')return 'Hangar 3 (H3-)';
+  return 'Hangar 1 & 3';
+}
+function filterByHangarScope(list,hVal=getEffectiveHangarScope()){
+  return (list||[]).filter(p=>{
+    const loc=String(p.loc||'').trim().toUpperCase();
+    if(hVal==='H1')return loc.startsWith('H1-');
+    if(hVal==='H3')return loc.startsWith('H3-');
+    return true;
+  });
+}
+function renderHangarBarHtml(domainList=parts){
+  const cur=getEffectiveHangarScope();
+  const pfx=getPicLocPrefix();
+  const h1Count=domainList.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith('H1-')).length;
+  const h3Count=domainList.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith('H3-')).length;
+  const activeCount=cur==='H1'?h1Count:(cur==='H3'?h3Count:domainList.length);
+  return `
+    <div class="hangar-bar" role="region" aria-label="Filter Utama Hangar">
+      <div class="hangar-bar-head">
+        <span class="hangar-bar-title">${ICO.hangar}<span>Filter Utama Hangar</span></span>
+        <span class="hangar-bar-badge">${esc(getHangarScopeLabel(cur))} &bull; ${activeCount} Part</span>
+      </div>
+      <div class="hangar-pills" role="group" aria-label="Pilih Hangar">
+        <button type="button" data-hangar="H1" class="${cur==='H1'?'active':''}" ${pfx==='H3-'?'disabled':''}>Hangar 1 (${h1Count})</button>
+        <button type="button" data-hangar="H3" class="${cur==='H3'?'active':''}" ${pfx==='H1-'?'disabled':''}>Hangar 3 (${h3Count})</button>
+        <button type="button" data-hangar="ALL" class="${cur==='ALL'?'active':''}" ${pfx?'disabled':''}>Hangar 1 &amp; 3 (${domainList.length})</button>
+      </div>
+    </div>`;
+}
+function bindHangarBarEvents(onChange){
+  app.querySelectorAll('.hangar-pills button[data-hangar]').forEach(btn=>{
+    btn.onclick=()=>{
+      const next=btn.dataset.hangar;
+      if(next===getEffectiveHangarScope())return;
+      hangarScope=next;
+      localStorage.setItem('hangarScope',hangarScope);
+      if(typeof onChange==='function')onChange(next);
+    };
+  });
+}
 
-
-
-function toast(m) {
+function toast(m, type = 'default', duration = 3500) {
   const t = $('#ts');
+  const styles = {
+    default: { bg: 'var(--navy)', color: '#ffffff', border: 'transparent' },
+    gemini:  { bg: '#0f766e', color: '#ffffff', border: '#5eead4' },
+    drive:   { bg: '#d97706', color: '#ffffff', border: '#fde68a' },
+    error:   { bg: 'var(--red)', color: '#ffffff', border: '#fecaca' }
+  };
+  const st = styles[type] || styles.default;
   t.textContent = m;
+  t.style.background = st.bg;
+  t.style.color = st.color;
+  t.style.border = '1.5px solid ' + st.border;
   t.style.display = 'block';
   clearTimeout(t.h);
-  t.h = setTimeout(() => t.style.display = 'none', 3200);
+  t.h = setTimeout(() => { t.style.display = 'none'; }, duration);
 }
 
-async function api(a, d = {}) {
-  if (window.google && google.script && google.script.run) {
-    return new Promise((res, rej) => {
+async function api(a,d){
+  if(window.google && google.script && google.script.run){
+    return new Promise((res,rej)=>{
       google.script.run
-        .withSuccessHandler(j => j.ok ? res(j.d) : rej(new Error(j.e)))
-        .withFailureHandler(e => rej(new Error(e.message)))
-        .apiCall({ a, t: tok, d });
+        .withSuccessHandler(j=>{
+          if(!j.ok){if(/^Sesi/.test(j.e))logout(true);rej(new Error(j.e))}
+          else res(j.d);
+        })
+        .withFailureHandler(err=>rej(new Error(err.message||'Gagal terhubung ke server')))
+        .apiCall({a,t:tok,d});
     });
   }
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ a, t: tok, d })
-  });
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.e);
+  if(!/^https:/.test(API))throw new Error('URL Apps Script belum diisi di app.js');
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({a,t:tok,d})}),j=await r.json();
+  if(!j.ok){if(/^Sesi/.test(j.e))logout(true);throw new Error(j.e)}
   return j.d;
 }
 
-async function run(fn) {
-  $('#bz').classList.add('on');
-  try { return await fn(); } catch (e) { toast(e.message); } finally { $('#bz').classList.remove('on'); }
-}
-
-async function loadAll() {
-  const prevSig = JSON.stringify((state.findings || []).map(x => [x.id, x.status, x.fbat]));
-  state = await api('init_data');
-  const nextSig = JSON.stringify((state.findings || []).map(x => [x.id, x.status, x.fbat]));
-  return prevSig !== nextSig;
-}
-
-
-
-function doLogout() {
-  tok = null;
-  me = null;
-  localStorage.removeItem('srv_tok');
-  localStorage.removeItem('srv_me');
-  hdr();
-  go('dash');
-  toast('Anda keluar ke mode View Only');
-}
-
-function hdr() {
-  const roleTxt = me ? (ROLE_LABELS[me.r] || me.r.toUpperCase()) : 'PUBLIC VIEW ONLY';
-  document.body.classList.add('has-shell');
-
-  // Mobile Header
-  $('#who').textContent = me
-    ? `${me.n} (${me.nip}) • ${roleTxt} (${me.div || '-'})`
-    : 'Mode View Only • Login untuk Input / Tindak Lanjut';
-
-  if (!me) {
-    $('#hb').innerHTML = `<button type="button" class="p" id="btnLoginTop" style="width:auto;padding:7px 12px">${ICO.login}<span>Login</span></button>`;
-    $('#btnLoginTop').onclick = () => authModal();
-  } else {
-    $('#hb').innerHTML = `<button type="button" class="d" id="btnLogout">Keluar</button>`;
-    $('#btnLogout').onclick = doLogout;
+async function run(fn){$('#bz').classList.add('on');try{return await fn()}catch(e){toast(e.message,'error',4800)}finally{$('#bz').classList.remove('on')}}
+const buildAcOwnerMap=list=>{
+  const map={...acOwnerMap};
+  (list||[]).forEach(item=>{
+    const ac=String(item.ac||'').trim().toUpperCase();
+    const ow=String(item.owner||'').trim().toUpperCase();
+    if(ac && ow)map[ac]=ow;
+  });
+  return map;
+};
+const saveLocalCache=()=>{
+  try{
+    localStorage.setItem('cache_parts',JSON.stringify(parts));
+    localStorage.setItem('cache_locs',JSON.stringify(locations));
+    localStorage.setItem('cache_owners',JSON.stringify(owners));
+    localStorage.setItem('cache_co_reasons',JSON.stringify(coReasons));
+    localStorage.setItem('cache_ac_owners',JSON.stringify(acOwnerMap));
+  }catch(e){}
+};
+const load=async()=>{
+  const res=await api('list');
+  const pfx=getPicLocPrefix();
+  if(Array.isArray(res)){
+    acOwnerMap=buildAcOwnerMap(res);
+    parts=pfx?res.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith(pfx)):res;
+  }else{
+    const rawParts=res.parts||[];
+    const rawLocs=res.locations||[];
+    acOwnerMap={...(res.acOwners||{}), ...buildAcOwnerMap(rawParts)};
+    parts=pfx?rawParts.filter(p=>String(p.loc||'').trim().toUpperCase().startsWith(pfx)):rawParts;
+    locations=pfx?rawLocs.filter(l=>String(l||'').trim().toUpperCase().startsWith(pfx)):rawLocs;
+    owners=res.owners||[];
+    if(Array.isArray(res.coReasons))coReasons=res.coReasons;
   }
+  saveLocalCache();
+};
 
-  // Desktop Sidebar
-  $('#sidebar').hidden = false;
-  if (!me) {
-    $('#sbUser').innerHTML = `
-      <b>TAMU (VIEW ONLY)</b>
-      <span>Akses baca Dashboard &amp; Findings</span>
-      <span style="color:#FCD34D;font-weight:700;margin-top:3px">Login diperlukan untuk mengisi data</span>
-    `;
-    $('#sbFoot').innerHTML = `<button type="button" class="sb-login-btn" id="btnLoginSb">${ICO.login}<span>Login / Daftar Akun</span></button>`;
-    $('#btnLoginSb').onclick = () => authModal();
-  } else {
-    $('#sbUser').innerHTML = `
-      <b>${esc(me.n)}</b>
-      <span>NIP: ${esc(me.nip)} &bull; DIV: ${esc(me.div || '-')}</span>
-      <span style="color:#5EEAD4;font-weight:700;margin-top:3px">${esc(roleTxt)}</span>
-    `;
-    $('#sbFoot').innerHTML = `<button type="button" class="sb-logout-btn" id="btnLogoutSb">Keluar Aplikasi</button>`;
-    $('#btnLogoutSb').onclick = doLogout;
-  }
-}
+function logout(q){tok=null;me=null;parts=[];locations=[];owners=[];coReasons=[];acOwnerMap={};localStorage.removeItem('tok');localStorage.removeItem('me');localStorage.removeItem('cache_parts');localStorage.removeItem('cache_locs');localStorage.removeItem('cache_owners');localStorage.removeItem('cache_co_reasons');localStorage.removeItem('cache_ac_owners');hdr();nav();authView();if(q)toast('Sesi habis, silakan login ulang')}
 
-function nav() {
-  if (me && me.mustChange) {
-    $('#nav').innerHTML = '';
-    $('#sbNav').innerHTML = '';
-    return;
-  }
-  const canInput = !me || me.r === 'admin' || me.r === 'inspector';
-  const pCount = Number(state.pendingUsers || 0);
-  const admLabel = pCount > 0 ? `Admin & Akun <span class="nav-badge">${pCount}</span>` : 'Admin & Akun';
-  const items = [
-    ['dash', ICO.chart, 'Dashboard'],
-    ...(canInput ? [['in', ICO.plus, 'Input Finding']] : []),
-    ['list', ICO.list, 'Findings & Feedback'],
-    ...(me && me.r === 'admin' ? [['adm', ICO.admin, admLabel]] : [])
-  ];
-  const html = items.map(([k, i, l]) =>
-    `<button type="button" class="${view === k ? 'on' : ''}" data-v="${k}">${i}<span style="display:inline-flex;align-items:center;gap:6px;flex:1">${l}</span></button>`
-  ).join('');
-
-  $('#nav').innerHTML = html;
-  $('#sbNav').innerHTML = html;
-}
-
-
-$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
-$('#sbNav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
-
-function go(v) {
-  if (me && me.mustChange) {
-    nav();
-    forceChangePasswordView();
-    return;
-  }
-  if (v === 'in') {
-    if (!me) {
-      authModal('Silakan login sebagai Surveillance Inspector untuk menginput finding.', () => go('in'));
-      return;
-    }
-    if (me.r !== 'admin' && me.r !== 'inspector') {
-      toast('Akses ditolak: Hanya Surveillance Inspector yang dapat menginput finding');
-      return;
-    }
-  }
-
-  if (v === 'adm' && (!me || me.r !== 'admin')) {
-    toast('Khusus Administrator');
-    return;
-  }
-  view = v;
-  nav();
-  ({ dash: dashView, in: inputView, list: listView, adm: adminView })[v]();
-}
-
-// ----------------------------------------------------------------------------
-// LOGIN, REGISTER & FORCE CHANGE PASSWORD (POP-UP MODAL)
-// ----------------------------------------------------------------------------
-function authModal(noticeMsg = '', onSuccess = null) {
-  const prev = $('#authMd');
-  if (prev) prev.remove();
-
-  let mode = 'login';
-  const ov = document.createElement('div');
-  ov.id = 'authMd';
-  document.body.append(ov);
-
-  const renderAuth = () => {
-    ov.innerHTML = `
-      <div class="sheet" style="max-width:440px">
-        <div class="row" style="margin-bottom:14px;background:var(--bg);padding:4px;border-radius:10px">
-          <button type="button" id="tabLogin" style="flex:1;${mode === 'login' ? 'background:#fff;box-shadow:var(--shadow-sm);color:var(--navy)' : 'background:transparent;color:var(--muted)'}">Masuk</button>
-          <button type="button" id="tabReg" style="flex:1;${mode === 'reg' ? 'background:#fff;box-shadow:var(--shadow-sm);color:var(--navy)' : 'background:transparent;color:var(--muted)'}">Daftar Akun</button>
-        </div>
-
-        ${noticeMsg ? `<div style="background:var(--amber-soft);color:#92400E;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px">${esc(noticeMsg)}</div>` : ''}
-
-        ${mode === 'login' ? `
-          <h3>Masuk e-Surveillance TB</h3>
-          <form id="loginForm" method="post" action="#login" autocomplete="on">
-            <label>NIP (Nopeg)
-              <input id="nip" name="username" autocomplete="username" placeholder="MASUKKAN NIP" required>
-            </label>
-            <label>Password
-              <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Masukkan Password" required>
-            </label>
-            <div class="row" style="margin-top:14px;margin-bottom:0">
-              <button type="button" class="s" id="closeAuth" style="flex:1">Batal</button>
-              <button type="submit" class="p" style="flex:1">Masuk</button>
-            </div>
-          </form>
-        ` : `
-          <h3>Registrasi Akun Baru</h3>
-          <p style="font-size:12px;color:var(--muted);margin-top:-6px;margin-bottom:12px">
-            Akun baru memerlukan persetujuan (ACC) Admin sebelum dapat digunakan untuk masuk.
-          </p>
-          <form id="regForm" autocomplete="off">
-            <label>NIP (ID / Nopeg) <span style="color:var(--red)">*</span>
-              <input id="rNip" placeholder="CONTOH: 583453" required>
-              <small id="rNipStatus" style="display:block;margin-top:4px;font-size:11.5px;font-weight:600"></small>
-            </label>
-            <label>Nama Lengkap <span style="color:var(--red)">*</span>
-
-              <input id="rName" placeholder="NAMA LENGKAP SESUAI ID" required>
-            </label>
-            <label>Unit (Division - 2 atau 3 Huruf) <span style="color:var(--red)">*</span>
-              <input id="rDiv" maxlength="3" minlength="2" pattern="[A-Za-z]{2,3}" placeholder="CONTOH: TB / TBR / TBP" required>
-            </label>
-            <label>Role Akses <span style="color:var(--red)">*</span>
-              <select id="rRole" required>
-                <option value="">-- PILIH ROLE --</option>
-                <option value="inspector">SURVEILLANCE INSPECTOR (INPUT FINDING)</option>
-                <option value="responder">ACTION RESPONDER (JAWAB / FEEDBACK FINDING)</option>
-              </select>
-            </label>
-            <label>Password (Min. 8 karakter, huruf + simbol) <span style="color:var(--red)">*</span>
-              <input id="rPw" type="password" autocomplete="new-password" required>
-            </label>
-            <label>Konfirmasi Password <span style="color:var(--red)">*</span>
-              <input id="rPw2" type="password" autocomplete="new-password" required>
-            </label>
-            <div class="row" style="margin-top:14px;margin-bottom:0">
-              <button type="button" class="s" id="closeAuth" style="flex:1">Batal</button>
-              <button type="submit" class="p" id="btnRegSubmit" style="flex:1">Kirim Pendaftaran</button>
-            </div>
-          </form>
-
-        `}
-      </div>`;
-
-    $('#tabLogin').onclick = () => { mode = 'login'; renderAuth(); };
-    $('#tabReg').onclick = () => { mode = 'reg'; renderAuth(); };
-    $('#closeAuth').onclick = () => ov.remove();
-
-    if (mode === 'login') {
-      $('#loginForm').onsubmit = e => {
-        e.preventDefault();
-        const nipVal = $('#nip').value.trim().toUpperCase();
-        const pwVal = $('#pw').value;
-        run(async () => {
-          const res = await api('login', { nip: nipVal, pw: pwVal });
-          try {
-            if (window.PasswordCredential) {
-              const cred = new PasswordCredential({
-                id: nipVal,
-                name: res.u.n,
-                password: pwVal
-              });
-              await navigator.credentials.store(cred);
-            }
-          } catch (err) {}
-
-          tok = res.t;
-          me = res.u;
-          localStorage.setItem('srv_tok', tok);
-          localStorage.setItem('srv_me', JSON.stringify(me));
-          ov.remove();
-          hdr();
-          nav();
-          if (me.mustChange) {
-            forceChangePasswordView();
-            return;
-          }
-
-          await loadAll();
-          toast(`Selamat datang, ${me.n}`);
-          if (typeof onSuccess === 'function') onSuccess();
-          else go(view);
-        });
-      };
-    } else {
-      let nipCheckTimer = null;
-      let nipTaken = false;
-      let lastCheckedNip = '';
-
-      const setRegFieldsDisabled = disabled => {
-        ['#rName', '#rDiv', '#rRole', '#rPw', '#rPw2', '#btnRegSubmit'].forEach(sel => {
-          const el = $(sel);
-          if (el) el.disabled = Boolean(disabled);
-        });
-      };
-
-      const verifyNipLive = async () => {
-        const val = $('#rNip').value.replace(/\s+/g, '').toUpperCase();
-        const stEl = $('#rNipStatus');
-        if (!val || val.length < 4) {
-          nipTaken = false;
-          lastCheckedNip = '';
-          if (stEl) stEl.textContent = '';
-          setRegFieldsDisabled(false);
-          return;
-        }
-        if (val === lastCheckedNip) return;
-        lastCheckedNip = val;
-        if (stEl) {
-          stEl.style.color = 'var(--muted)';
-          stEl.textContent = 'Memeriksa ketersediaan NIP...';
-        }
-        try {
-          const chk = await api('check_nip', { nip: val });
-          if ($('#rNip').value.replace(/\s+/g, '').toUpperCase() !== val) return;
-          if (chk && chk.exists) {
-            nipTaken = true;
-            if (stEl) {
-              stEl.style.color = 'var(--red)';
-              stEl.textContent = chk.st === 'pending'
-                ? `NIP ${val} sudah terdaftar dan sedang menunggu ACC Admin.`
-                : `NIP ${val} sudah terdaftar! Silakan langsung login di tab Masuk.`;
-            }
-            setRegFieldsDisabled(true);
-          } else {
-            nipTaken = false;
-            if (stEl) {
-              stEl.style.color = 'var(--green)';
-              stEl.textContent = `NIP ${val} tersedia.`;
-            }
-            setRegFieldsDisabled(false);
-          }
-        } catch (err) {
-          nipTaken = false;
-          if (stEl) stEl.textContent = '';
-          setRegFieldsDisabled(false);
-        }
-      };
-
-      $('#rNip').oninput = e => {
-        e.target.value = e.target.value.replace(/\s+/g, '').toUpperCase();
-        nipTaken = false;
-        setRegFieldsDisabled(false);
-        clearTimeout(nipCheckTimer);
-        nipCheckTimer = setTimeout(verifyNipLive, 450);
-      };
-
-      $('#rNip').onblur = verifyNipLive;
-      $('#rDiv').oninput = e => e.target.value = e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
-      $('#regForm').onsubmit = e => {
-        e.preventDefault();
-        run(async () => {
-          if (nipTaken) throw new Error('NIP sudah terdaftar, silakan langsung login di tab Masuk');
-          if (!/^[A-Z]{2,3}$/.test($('#rDiv').value)) throw new Error('Unit (Division) harus 2 atau 3 huruf');
-
-          if ($('#rPw').value !== $('#rPw2').value) throw new Error('Konfirmasi password tidak cocok');
-          await api('register', {
-            nip: $('#rNip').value.trim().toUpperCase(),
-            n: $('#rName').value.trim().toUpperCase(),
-            div: $('#rDiv').value.trim().toUpperCase(),
-            r: $('#rRole').value,
-            pw: $('#rPw').value
-          });
-          toast('Pendaftaran berhasil dikirim! Menunggu ACC Admin.');
-          mode = 'login';
-          renderAuth();
-        });
-      };
-    }
+function hdr(){
+  $('#who').textContent=me?me.n+' ('+me.nip+')':'';
+  if(!me){$('#hb').innerHTML='';return}
+  $('#hb').innerHTML=`
+    <button class="acc-btn" id="accBtn" type="button" aria-expanded="false">
+      ${ICO.user}<span>Akun</span>${ICO.chevron}
+    </button>
+    <div class="acc-menu" id="accMenu" role="menu">
+      <button type="button" id="cp">${ICO.key}<span>Change Password</span></button>
+      <div class="acc-sep"></div>
+      <button type="button" class="danger" id="lo">${ICO.logout}<span>Log Out</span></button>
+    </div>`;
+  const btn=$('#accBtn'),menu=$('#accMenu');
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const open=menu.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open);
   };
-
-  renderAuth();
-}
-
-function forceChangePasswordView() {
-  nav();
-  app.innerHTML = `
-    <div class="card" style="max-width:440px;margin:28px auto;border-top:4px solid var(--accent)">
-      <h3>Wajib Ganti Password Sementara</h3>
-      <p style="font-size:12.5px;color:var(--muted)">
-        Halo <b>${esc(me.n)}</b>, demi keamanan akun silakan buat password baru Anda sebelum mengakses menu aplikasi.
+  $('#lo').onclick=()=>{menu.classList.remove('open');logout()};
+  $('#cp').onclick=()=>{
+    menu.classList.remove('open');
+    modal(`
+      <h3>Change Password</h3>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:-4px">
+        Password baru minimal 8 karakter, mengandung huruf (a-z) dan karakter spesial.
       </p>
-      <label>Password Baru (Min. 8 karakter, huruf + simbol)
-        <input id="newPw1" type="password" autocomplete="new-password">
+      <label>Password Lama <span style="color:var(--red)">*</span>
+        <input id="cpOld" type="password" autocomplete="current-password">
       </label>
-      <label>Konfirmasi Password Baru
-        <input id="newPw2" type="password" autocomplete="new-password">
+      <label>Password Baru <span style="color:var(--red)">*</span>
+        <input id="cpNew" type="password" autocomplete="new-password">
+      </label>
+      <label>Konfirmasi Password Baru <span style="color:var(--red)">*</span>
+        <input id="cpConf" type="password" autocomplete="new-password">
       </label>
       <div class="row" style="margin-top:14px;margin-bottom:0">
-        <button type="button" class="s" id="btnCancelFirstPw" style="flex:1">Keluar</button>
-        <button type="button" class="p" id="btnSaveFirstPw" style="flex:1">Simpan &amp; Lanjutkan</button>
+        <button type="button" class="s" id="cpCancel" style="flex:1">Batal</button>
+        <button type="button" class="p" id="cpSave" style="flex:1;padding:10px 14px">Simpan Password</button>
       </div>
-    </div>`;
+    `);
+    $('#cpCancel').onclick=closeM;
+    const submitChpw=()=>run(async()=>{
+      const o=$('#cpOld').value;
+      const n=$('#cpNew').value;
+      const c=$('#cpConf').value;
+      if(!o)throw new Error('Password lama wajib diisi');
+      if(!/^(?=.*[A-Za-z])(?=.*[^A-Za-z0-9]).{8,64}$/.test(n)){
+        throw new Error('Password baru minimal 8 karakter, berisi huruf dan karakter spesial');
+      }
+      if(n!==c)throw new Error('Konfirmasi password baru tidak cocok');
+      await api('chpw',{old:o,pw:n});
+      closeM();
+      toast('Password berhasil diubah');
+    });
+    $('#cpSave').onclick=submitChpw;
+    $('#cpConf').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitChpw()}};
+    requestAnimationFrame(()=>$('#cpOld').focus());
+  };
+}
+document.addEventListener('click',e=>{
+  const menu=$('#accMenu');
+  if(menu && !e.target.closest('#hb'))menu.classList.remove('open');
+});
 
-  $('#btnCancelFirstPw').onclick = () => doLogout();
-  $('#btnSaveFirstPw').onclick = () => run(async () => {
-    const p1 = $('#newPw1').value;
-    const p2 = $('#newPw2').value;
-    if (p1 !== p2) throw new Error('Konfirmasi password tidak cocok');
-    await api('chpw_first', { pw: p1 });
-    me.mustChange = false;
-    localStorage.setItem('srv_me', JSON.stringify(me));
-    await loadAll();
-    toast('Password berhasil diperbarui');
-    go('dash');
+const NO_SPACE_IDS = ['f_ac', 'f_pn', 'f_sn', 'f_rno', 'f_wno'];
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+  if (el.type === 'password' || el.type === 'date' || el.type === 'number' || el.type === 'file' || el.type === 'email' || el.id === 'nip') return;
+  const start = el.selectionStart;
+  let val = el.value.toUpperCase();
+  let removedBefore = 0;
+  if (NO_SPACE_IDS.includes(el.id)) {
+    if (typeof start === 'number') {
+      removedBefore = (val.slice(0, start).match(/\s+/g) || []).join('').length;
+    }
+    val = val.replace(/\s+/g, '');
+  }
+  if (el.value !== val) {
+    el.value = val;
+    if (typeof start === 'number') {
+      const pos = Math.max(0, start - removedBefore);
+      el.setSelectionRange(pos, pos);
+    }
+  }
+});
+
+function nav(){
+  $('#nav').innerHTML=me?[
+    ...(canWrite()?[['in',ICO.plus,'Input Data']]:[]),
+    ['list',ICO.list,'Daftar'],
+    ['co',ICO.chkOut,'Check-Out'],
+    ['ci',ICO.chkIn,'Check-In'],
+    ['sum',ICO.chart,'Summary'],
+    ...(me.r==='admin'?[['adm',ICO.admin,'Admin']]:[])
+  ].map(([k,i,l])=>`<button class="${view===k?'on':''}" data-v=${k}>${i}<span>${l}</span></button>`).join(''):'';
+}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+function go(v,p){
+  if(v==='in' && !canWrite()){
+    toast('Akses ditolak: Hanya role PIC atau Admin yang dapat mengakses Input Data');
+    v='list';
+  }
+  view=v;
+  app.classList.toggle('narrow-view', v==='in' || (v==='adm' && admSub==='users'));
+  app.classList.toggle('has-float-save', v==='in');
+  nav();
+  ({in:()=>inView(p),list:listView,co:checkOutView,ci:checkInView,sum:sumView,adm:admView})[v]();
+  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
+}
+
+function authView(reg){
+  app.classList.add('narrow-view');
+  app.innerHTML=`<div class=card style="margin-top:24px"><h2>${reg?'Daftar akun':'Masuk'}</h2>
+  <label>Nomor pegawai<input id=nip inputmode=text autocomplete=username></label>
+  ${reg?'<label>Nama lengkap<input id=nm></label>':''}
+  <label>Password<input id=pw type=password autocomplete=${reg?'new-password':'current-password'}></label>
+  ${reg?'<p><small>Minimal 8 karakter, berisi huruf (a-z) dan karakter spesial.</small></p>':''}
+  <button class=p id=go>${reg?'Daftar':'Masuk'}</button>
+  <p class=ctr><a href=# id=sw>${reg?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</a></p>
+  <p class=ctr><small>Lupa password? <a href="${WA}" target=_blank rel=noopener>Hubungi admin via WhatsApp</a></small></p></div>`;
+  $('#sw').onclick=e=>{e.preventDefault();authView(!reg)};
+  const submitAuth=()=>run(async()=>{
+    const nip=$('#nip').value.trim(),pw=$('#pw').value;
+    if(reg){
+      if(!/^(?=.*[A-Za-z])(?=.*[^A-Za-z0-9]).{8,}$/.test(pw))throw new Error('Password minimal 8 karakter, berisi huruf dan karakter spesial');
+      toast(await api('register',{nip,n:$('#nm').value,pw}));authView();return;
+    }
+    const r=await api('login',{nip,pw});tok=r.t;me=r.u;localStorage.setItem('tok',tok);localStorage.setItem('me',JSON.stringify(me));
+    hdr();await load();go('list');
+  });
+  $('#go').onclick=submitAuth;
+  ['#nip','#nm','#pw'].forEach(sel=>{
+    const el=$(sel);
+    if(el)el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitAuth()}};
   });
 }
 
-
-// ----------------------------------------------------------------------------
-// INPUT SURVEILLANCE FINDING (ADAPTIVE 2-COLUMN ON DESKTOP, STACK ON MOBILE)
-// ----------------------------------------------------------------------------
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const max = 1280;
-        let w = img.width, h = img.height;
-        if (w > max || h > max) {
-          if (w > h) { h = Math.round(h * (max / w)); w = max; }
-          else { w = Math.round(w * (max / h)); h = max; }
+// Kompresi gambar otomatis sebelum diunggah (maks. 1280px, JPEG 78%) agar upload & download cepat
+function compressImage(file, maxDim = 1280, quality = 0.78){
+  return new Promise((resolve,reject)=>{
+    if(!file || !file.type.startsWith('image/')){
+      reject(new Error('File yang dipilih harus berupa gambar'));
+      return;
+    }
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width;
+        let h=img.height;
+        if(w>maxDim || h>maxDim){
+          if(w>h){
+            h=Math.round(h*(maxDim/w));
+            w=maxDim;
+          }else{
+            w=Math.round(w*(maxDim/h));
+            h=maxDim;
+          }
         }
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL('image/jpeg', 0.8));
+        const canvas=document.createElement('canvas');
+        canvas.width=w;
+        canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#ffffff';
+        ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg',quality));
       };
-      img.onerror = reject;
-      img.src = e.target.result;
+      img.onerror=()=>reject(new Error('Gagal memproses file gambar'));
+      img.src=e.target.result;
     };
+    reader.onerror=()=>reject(new Error('Gagal membaca file gambar'));
     reader.readAsDataURL(file);
   });
 }
 
-function inputView() {
-  if (me && me.mustChange) {
-    forceChangePasswordView();
-    return;
-  }
-  if (!me) {
-    authModal('Silakan login sebagai Surveillance Inspector untuk menginput finding.', () => inputView());
-    return;
-  }
-
-  photoData = '';
-  selectedSubItem = '';
-  const now = new Date();
-  const todayIso = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  const dueIso = new Date(now.getTime() + 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  const todayDisp = fmtDateEn(todayIso);
-  const dueDisp = fmtDateEn(dueIso);
-  const katKeys = Object.keys(state.katMap);
-
-  app.innerHTML = `
-    <div class="input-grid-desktop">
-      <div>
-        <div class="card">
-          <h4><span>1. Foto Temuan (Wajib di Awal)</span></h4>
-          <input type="file" id="inpCam" accept="image/*" capture="environment" hidden>
-          <input type="file" id="inpGal" accept="image/*" hidden>
-          <div class="photo-box" id="photoBox"></div>
-        </div>
-
-        <div class="card">
-          <h4><span>2. Lokasi, Pesawat &amp; Jadwal</span></h4>
-          <div class="date-pair">
-            <label>Tanggal Surveillance
-              <input id="f_sdate" type="text" value="${todayDisp}" readonly>
-            </label>
-            <label>Due Date (H+1)
-              <input id="f_ddate" type="text" value="${dueDisp}" readonly>
-            </label>
-          </div>
-
-          <label style="margin-top:12px">Area <span style="color:var(--red)">*</span>
-            <select id="f_area">
-              ${AREA_DEFAULTS.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}
-            </select>
-          </label>
-          <label>Detail Area (Ketik lokasi spesifik)
-            <input id="f_darea" type="text" placeholder="CONTOH: ZONE 200 / STATION 1450 / CABIN FWD">
-          </label>
-
-          <label>A/C Reg (Maks. 9 Karakter) <span style="color:var(--red)">*</span>
-            <input id="f_ac" type="text" maxlength="9" placeholder="CONTOH: PK-GIA / ER-JAI">
-          </label>
-
-          <label>Item Finding <span style="color:var(--red)">*</span>
-            <select id="f_item">
-              ${ITEM_FINDINGS.map(it => `<option value="${esc(it)}">${esc(it)}</option>`).join('')}
-            </select>
-          </label>
-        </div>
+function renderPhotoWidget(highlightMissing){
+  const box=$('#photoWidget');
+  if(!box)return;
+  box.classList.toggle('missing', Boolean(highlightMissing && !photoData));
+  if(photoData){
+    box.innerHTML=`
+      <div class="photo-preview">
+        <img src="${esc(photoData)}" alt="Preview Foto Part">
       </div>
+      <div class="photo-actions">
+        <button type="button" class="s" id="btnCam">${ICO.camera}<span>Foto Ulang</span></button>
+        <button type="button" class="s" id="btnGal">${ICO.gallery}<span>Ganti Galeri</span></button>
+      </div>
+      <div style="margin-top:8px">
+        <button type="button" class="d" style="width:100%" id="btnDelPhoto">${ICO.trash}<span>Hapus Foto</span></button>
+      </div>`;
+  }else{
+    box.innerHTML=`
+      <div class="photo-actions">
+        <button type="button" class="s" id="btnCam">${ICO.camera}<span>Ambil Foto</span></button>
+        <button type="button" class="s" id="btnGal">${ICO.gallery}<span>Pilih Galeri</span></button>
+      </div>
+      <div class="photo-hint">Wajib mengambil foto part langsung dari kamera atau memilih dari galeri (otomatis dikompresi agar cepat).</div>`;
+  }
+  $('#btnCam').onclick=()=>$('#inpCam').click();
+  $('#btnGal').onclick=()=>$('#inpGal').click();
+  if($('#btnDelPhoto'))$('#btnDelPhoto').onclick=()=>{photoData='';renderPhotoWidget(true)};
+}
 
-      <div>
-        <div class="card">
-          <h4><span>3. Kategori &amp; Checklist</span></h4>
-          <label>Pilih Kategori <span style="color:var(--red)">*</span>
-            <select id="f_kat">
-              <option value="">-- PILIH KATEGORI --</option>
-              ${katKeys.map((k, idx) => `<option value="${esc(k)}" data-idx="${idx}">${esc(k.toUpperCase())}</option>`).join('')}
-            </select>
-          </label>
-          <div id="katTableContainer"></div>
-        </div>
+function getAllLocations(){
+  const pfx=getPicLocPrefix();
+  const merged=Array.from(new Set([
+    ...locations,
+    ...parts.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean)
+  ])).sort();
+  return pfx?merged.filter(l=>l.startsWith(pfx)):merged;
+}
 
-        <div class="card">
-          <h4><span>4. Detail Temuan &amp; UIC</span></h4>
-          <label>Deskripsi Temuan
-            <textarea id="f_desc" rows="3" placeholder="JELASKAN KONDISI TEMUAN DI LAPANGAN..."></textarea>
-          </label>
+function buildLocationOptions(selectedVal){
+  const sel=String(selectedVal||'').trim().toUpperCase();
+  const list=getAllLocations();
+  if(sel && !list.includes(sel))list.unshift(sel);
+  return '<option value="">-- Pilih Current Location --</option>'
+    +list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+}
 
-          <label>UIC (Unit yang Dituju) <span style="color:var(--red)">*</span>
-            <div class="row" style="margin-bottom:0">
-              <select id="f_uic">
-                <option value="">-- PILIH UIC --</option>
-                ${state.uics.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}
-              </select>
-              <button type="button" class="s" id="addUicBtn" title="Tambah UIC Baru">${ICO.plus}</button>
-            </div>
-          </label>
+function promptAddLocation(selectEl){
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
 
-          <button type="button" class="p" id="btnSaveFinding" style="margin-top:14px">Simpan Surveillance Finding</button>
-        </div>
+  const pfx=getPicLocPrefix();
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15.5px">Tambah Current Location</h3>
+        <button type="button" class="s" id="subClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">
+        ${pfx
+          ? `Lokasi baru akan otomatis disimpan dengan awalan <b>${esc(pfx)}</b> (misal: <b>RACK 10</b> &rarr; <b>${esc(pfx)}RACK 10</b>).`
+          : 'Lokasi baru akan otomatis tersimpan ke database dan langsung terpilih pada daftar.'}
+      </p>
+      <label>Nama Lokasi Baru ${pfx?`<span style="color:var(--blue);font-weight:700">(${esc(pfx)}...)</span>`:''} <span style="color:var(--red)">*</span>
+        <input id="subLocInp" type="text" placeholder="${pfx?'Contoh: RACK 10':'Contoh: HANGAR 4 / HOLDING TB / RACK A1'}" autocomplete="off">
+      </label>
+      <div class="row" style="margin-top:14px;margin-bottom:0">
+        <button type="button" class="s" id="subCancel" style="flex:1">Batal</button>
+        <button type="button" class="p" id="subSave" style="flex:1;padding:10px 14px">Simpan Lokasi</button>
       </div>
     </div>`;
 
-  const renderPhoto = () => {
-    $('#photoBox').innerHTML = photoData
-      ? `<div class="photo-preview"><img src="${photoData}"></div>
-         <div class="photo-actions" style="margin-top:8px">
-           <button type="button" class="s" id="btnCam">${ICO.cam}<span>Foto Ulang</span></button>
-           <button type="button" class="d" id="btnDelP">Hapus</button>
-         </div>`
-      : `<div class="photo-actions">
-           <button type="button" class="s" id="btnCam">${ICO.cam}<span>Ambil Foto</span></button>
-           <button type="button" class="s" id="btnGal">${ICO.gal}<span>Upload Galeri</span></button>
-         </div>
-         <small style="display:block;margin-top:8px;color:var(--muted)">Ambil foto langsung dari kamera atau upload dari galeri sebelum mengisi data.</small>`;
-    $('#btnCam').onclick = () => $('#inpCam').click();
-    if ($('#btnGal')) $('#btnGal').onclick = () => $('#inpGal').click();
-    if ($('#btnDelP')) $('#btnDelP').onclick = () => { photoData = ''; renderPhoto(); };
-  };
-  renderPhoto();
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
 
-  const onFile = async e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    photoData = await compressImage(f);
-    renderPhoto();
-  };
-  $('#inpCam').onchange = onFile;
-  $('#inpGal').onchange = onFile;
+  const inp=$('#subLocInp');
+  $('#subClose').onclick=closeSub;
+  $('#subCancel').onclick=closeSub;
 
-  $('#f_ac').oninput = e => {
-    e.target.value = e.target.value.replace(/\s+/g, '').toUpperCase().slice(0, 9);
-  };
+  const submitLoc=()=>run(async()=>{
+    const rawInp=inp.value.trim().toUpperCase();
+    if(!rawInp){
+      inp.focus();
+      throw new Error('Nama lokasi baru wajib diisi');
+    }
+    const cleanLoc=formatPicLoc(rawInp);
+    const updatedLocs=await api('add_loc',{loc:cleanLoc});
+    if(Array.isArray(updatedLocs))locations=updatedLocs;
+    else if(!locations.includes(cleanLoc))locations.push(cleanLoc);
+    saveLocalCache();
+    if(selectEl){
+      selectEl.innerHTML=buildLocationOptions(cleanLoc);
+      selectEl.value=cleanLoc;
+    }
+    closeSub();
+    toast('Lokasi "'+cleanLoc+'" ditambahkan ke database');
+  });
 
-  $('#f_kat').onchange = e => {
-    const katVal = e.target.value;
-    const idx = katKeys.indexOf(katVal);
-    selectedSubItem = '';
-    const box = $('#katTableContainer');
-    if (!katVal || !state.katMap[katVal]) {
-      box.innerHTML = '';
+  $('#subSave').onclick=submitLoc;
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitLoc()}};
+  requestAnimationFrame(()=>inp.focus());
+}
+
+function getAllOwners(){
+  return Array.from(new Set([
+    ...owners,
+    ...parts.map(p=>String(p.owner||'').trim().toUpperCase()).filter(Boolean)
+  ])).sort();
+}
+
+function buildOwnerOptions(selectedVal){
+  const sel=String(selectedVal||'').trim().toUpperCase();
+  const list=getAllOwners();
+  if(sel && !list.includes(sel))list.unshift(sel);
+  return '<option value="">-- Pilih Owner --</option>'
+    +list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+}
+
+function promptAddOwner(selectEl){
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
+
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15.5px">Tambah Owner Baru</h3>
+        <button type="button" class="s" id="subClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">
+        Nama Owner baru akan otomatis tersimpan ke sheet <b>owner</b> dan langsung terpilih pada daftar.
+      </p>
+      <label>Nama Owner Baru <span style="color:var(--red)">*</span>
+        <input id="subOwnerInp" type="text" placeholder="Contoh: GARUDA INDONESIA / KLM / AEROTRANS CARGO" autocomplete="off">
+      </label>
+      <div class="row" style="margin-top:14px;margin-bottom:0">
+        <button type="button" class="s" id="subCancel" style="flex:1">Batal</button>
+        <button type="button" class="p" id="subSave" style="flex:1;padding:10px 14px">Simpan Owner</button>
+      </div>
+    </div>`;
+
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
+
+  const inp=$('#subOwnerInp');
+  $('#subClose').onclick=closeSub;
+  $('#subCancel').onclick=closeSub;
+
+  const submitOwner=()=>run(async()=>{
+    const cleanOwner=inp.value.trim().toUpperCase();
+    if(!cleanOwner){
+      inp.focus();
+      throw new Error('Nama Owner baru wajib diisi');
+    }
+    const updatedOwners=await api('add_owner',{owner:cleanOwner});
+    if(Array.isArray(updatedOwners))owners=updatedOwners;
+    else if(!owners.includes(cleanOwner))owners.push(cleanOwner);
+    saveLocalCache();
+    if(selectEl){
+      selectEl.innerHTML=buildOwnerOptions(cleanOwner);
+      selectEl.value=cleanOwner;
+      delete selectEl.dataset.autofilled;
+      selectEl.dispatchEvent(new Event('change'));
+    }
+    closeSub();
+    toast('Owner "'+cleanOwner+'" ditambahkan ke database');
+  });
+
+  $('#subSave').onclick=submitOwner;
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitOwner()}};
+  requestAnimationFrame(()=>inp.focus());
+}
+
+function field([k,l,t,o],v,req){
+  const id='f_'+k;v=String(v||'').trim();
+  const mark=req?' <span style="color:var(--red)">*</span>':'';
+  if(t==='area')return `<label>${l}${mark}<textarea id=${id} rows=3>${esc(v)}</textarea></label>`;
+  if(t==='sel'){
+    const opts=[...o];
+    if(v && !opts.some(x=>x.toLowerCase()===v.toLowerCase()))opts.push(v);
+    return `<label>${l}${mark}<select id=${id}>${opts.map(x=>`<option value="${esc(x)}" ${x.toLowerCase()===v.toLowerCase()?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  }
+  if(t==='loc_sel')return `<label>${l}${mark}<div class="row" style="margin-bottom:0"><select id=${id}>${buildLocationOptions(v)}</select><button type="button" class="s" id="${id}_add" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>`;
+  if(t==='owner_sel')return `<label>${l}${mark}<div class="row" style="margin-bottom:0"><select id=${id}>${buildOwnerOptions(v)}</select><button type="button" class="s" id="${id}_add" title="Tambah Owner Baru" aria-label="Tambah Owner Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>`;
+  if(t==='date'){
+    const isoVal=toIsoInputDate(v);
+    const dispVal=fmtDateEn(isoVal||v,false);
+    return `<label>${l}${mark}<input id=${id} type="date" value="${esc(isoVal)}" oninput="const p=document.getElementById('${id}_disp');if(p)p.textContent=this.value?fmtDateEn(this.value):'-'"><small id="${id}_disp" style="display:block;margin-top:4px;font-weight:600;color:var(--blue)">${esc(dispVal||'-')}</small></label>`;
+  }
+  return `<label>${l}${mark}<input id=${id} type=${t||'text'} ${t==='number'?'inputmode=numeric':''} value="${esc(v)}"></label>`;
+}
+
+function inView(p){
+  edit=p||null;
+  const v=p||{status:'Unserviceable',qty:'1'};
+  photoData=v.photo||'';
+  const optSections=['Pekerjaan (9)','Pengesahan','Sisi Belakang (15), jika perlu'];
+  app.innerHTML=`
+    <div class=card>
+      <h3>${p?'Edit part':'Input part baru'}</h3>
+      <label>Part Identification Code (barcode) <span style="color:var(--red)">*</span>
+        <div class=row>
+          <input id=f_bc value="${esc(v.bc||'')}" ${p?'readonly':''}>
+          ${p?'':`<button class=s id=sc type=button>${ICO.scan}<span>Scan</span></button>`}
+        </div>
+      </label>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong)">
+        <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px">Auto-Fill via Foto Tag (Halaman Depan)</div>
+        <input type="file" id="inpOcrCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="inpOcrGal" accept="image/*" hidden>
+        <div class="photo-actions">
+          <button type="button" class="s" id="btnOcrCam" style="background:var(--blue-soft);color:var(--blue);border-color:#bfdbfe">${ICO.ocr}<span>Foto Tag (OCR)</span></button>
+          <button type="button" class="s" id="btnOcrGal">${ICO.gallery}<span>Tag dari Galeri</span></button>
+        </div>
+        ${me && me.r==='admin' ? `
+          <div style="margin-top:8px">
+            <button type="button" class="s" id="btnAuthDriveOcr" style="width:100%;background:#fffbeb;color:#b45309;border-color:#fcd34d">
+              ${ICO.key}<span>Otorisasi Google Drive OCR (Admin)</span>
+            </button>
+          </div>
+        ` : ''}
+        <div style="font-size:11.5px;color:var(--muted);margin-top:6px">Foto halaman depan tag (cetak/tulisan tangan) untuk mengisi form otomatis. Harap periksa kembali hasil pembacaan.</div>
+      </div>
+    </div>
+    <div class=card>
+      <h4><span>Foto Part</span><span class="req-badge">Wajib diisi</span></h4>
+      <input type="file" id="inpCam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="inpGal" accept="image/*" hidden>
+      <div class="photo-box" id="photoWidget"></div>
+    </div>`
+    +S.map(([t,fs])=>{
+      const isOptSec=optSections.includes(t);
+      return `<div class=card><h4><span>${t}</span>${isOptSec?'<span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Opsional</span>':'<span class="req-badge">Wajib</span>'}</h4>${fs.map(f=>field(f,v[f[0]],!isOptSec && f[0]!=='sn')).join('')}</div>`;
+    }).join('')
+    +`<div class="float-save-bar"><div id="ocrPersistToast" hidden></div><button class=p id=sv>Simpan Data</button></div>`;
+
+  renderPhotoWidget(false);
+  $('#f_loc_add').onclick=()=>promptAddLocation($('#f_loc'));
+  $('#f_owner_add').onclick=()=>promptAddOwner($('#f_owner'));
+
+  // Sinkronisasi daftar lokasi & owner terbaru dari Google Sheets saat membuka form input
+  api('locations').then(locs=>{
+    if(Array.isArray(locs)){
+      locations=locs;
+      const curVal=$('#f_loc').value;
+      $('#f_loc').innerHTML=buildLocationOptions(curVal);
+    }
+  }).catch(()=>{});
+
+  api('owners').then(ownList=>{
+    if(Array.isArray(ownList)){
+      owners=ownList;
+      const curVal=$('#f_owner').value;
+      $('#f_owner').innerHTML=buildOwnerOptions(curVal);
+    }
+  }).catch(()=>{});
+
+  // Auto-fill Owner (2) jika A/C REG / NHA (1) cocok dengan database, dan reset jika belum terdaftar
+  let isApplyingOcr = false;
+  const acInput=$('#f_ac'),ownerInput=$('#f_owner');
+  if(acInput && ownerInput){
+    ownerInput.addEventListener('change',()=>{
+      if(!isApplyingOcr) delete ownerInput.dataset.autofilled;
+    });
+    const autoFillOwner=(fromOcr=false)=>{
+      const acVal=acInput.value.trim().toUpperCase();
+      if(!acVal){
+        if(ownerInput.dataset.autofilled==='1'){
+          ownerInput.value='';
+          delete ownerInput.dataset.autofilled;
+        }
+        return false;
+      }
+      const localMatch=parts.find(item=>String(item.ac||'').trim().toUpperCase()===acVal && String(item.owner||'').trim());
+      const matchedOwner=acOwnerMap[acVal] || (localMatch ? String(localMatch.owner).trim().toUpperCase() : '');
+      if(matchedOwner){
+        ownerInput.innerHTML=buildOwnerOptions(matchedOwner);
+        ownerInput.value=matchedOwner;
+        ownerInput.dataset.autofilled='1';
+        if(fromOcr) markOcrField(ownerInput);
+        return true;
+      }else if(ownerInput.dataset.autofilled==='1'){
+        ownerInput.value='';
+        delete ownerInput.dataset.autofilled;
+      }
+      return false;
+    };
+    acInput.addEventListener('input',()=>autoFillOwner(false));
+    acInput.addEventListener('change',()=>autoFillOwner(false));
+    acInput._autoFillOwner = autoFillOwner;
+  }
+
+  let activeOcrBanner=null;
+
+  const updateOcrBanner=()=>{
+    const banner=$('#ocrPersistToast');
+    if(!banner)return;
+    const remCount=app.querySelectorAll('.ocr-filled').length;
+    if(!activeOcrBanner || remCount===0){
+      activeOcrBanner=null;
+      banner.hidden=true;
+      banner.innerHTML='';
       return;
     }
-    const themeCls = 'kat-theme-' + (Math.max(0, idx) % 5);
-    const rows = state.katMap[katVal];
-    box.innerHTML = `
-      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px">
-        Klik item checklist untuk memilih (klik ulang untuk membatalkan):
-      </div>
-      <div class="kat-tbl-wrap ${themeCls}">
-        <table class="kat-tbl">
-          <thead><tr><th style="width:44px">No</th><th>Item Checklist (${esc(katVal.toUpperCase())})</th></tr></thead>
-          <tbody>
-            ${rows.map((itemText, i) => `
-              <tr data-sub="${esc(itemText.toUpperCase())}">
-                <td>${i + 1}</td>
-                <td>${esc(itemText.toUpperCase())}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+    banner.hidden=false;
+    banner.innerHTML=`
+      <div class="ocr-persist-banner ${esc(activeOcrBanner.engine)}">
+        <span>${esc(activeOcrBanner.text)} <b>(${remCount} kolom cek ulang)</b></span>
+        <button type="button" id="closeOcrBanner" aria-label="Tutup Info OCR">Tutup</button>
       </div>`;
+    const btnClose=$('#closeOcrBanner');
+    if(btnClose)btnClose.onclick=()=>{activeOcrBanner=null;updateOcrBanner()};
+  };
 
-    box.querySelectorAll('tbody tr').forEach(tr => {
-      tr.onclick = () => {
-        const alreadySelected = tr.classList.contains('sel-sub');
-        box.querySelectorAll('tbody tr').forEach(r => r.classList.remove('sel-sub'));
-        if (alreadySelected) {
-          selectedSubItem = '';
-          toast('Pilihan checklist dibatalkan');
-        } else {
-          tr.classList.add('sel-sub');
-          selectedSubItem = tr.dataset.sub;
-          toast('Checklist terpilih');
+  const showOcrBanner=(engine,text)=>{
+    activeOcrBanner={engine,text};
+    updateOcrBanner();
+  };
+
+  const clearOcrMarks=()=>{
+    app.querySelectorAll('.ocr-filled').forEach(el=>el.classList.remove('ocr-filled'));
+    app.querySelectorAll('.ocr-tag').forEach(tag=>tag.remove());
+    activeOcrBanner=null;
+    updateOcrBanner();
+  };
+
+  const markOcrField=el=>{
+    if(!el)return;
+    el.classList.add('ocr-filled');
+    const lbl=el.closest('label');
+    if(lbl && !lbl.querySelector('.ocr-tag')){
+      const badge=document.createElement('span');
+      badge.className='ocr-tag';
+      badge.textContent='OCR • Cek Ulang';
+      const firstInput=lbl.querySelector('input,select,textarea,.row');
+      lbl.insertBefore(badge,firstInput||null);
+    }
+    if(el.dataset.ocrBound==='1')return;
+    el.dataset.ocrBound='1';
+    const unmark=()=>{
+      if(isApplyingOcr)return;
+      if(!el.classList.contains('ocr-filled'))return;
+      el.classList.remove('ocr-filled');
+      const b=lbl && lbl.querySelector('.ocr-tag');
+      if(b)b.remove();
+      updateOcrBanner();
+    };
+    el.addEventListener('input',unmark);
+    el.addEventListener('change',unmark);
+  };
+
+  const applyOcrResult=rawData=>{
+    if(!rawData || typeof rawData!=='object')return;
+    // Pisahkan metadata _ocrEngine & _ocrModel agar tidak pernah menyentuh input form
+    const {_ocrEngine, _ocrModel, ...data} = rawData;
+    isApplyingOcr = true;
+    try {
+      clearOcrMarks();
+      const textKeys=['ac','desc','pn','sn','qty','rno','rdet','disc','wno','wdet','rby','dby'];
+      if(!edit && data.bc && !$('#f_bc').value.trim()){
+        const bcEl=$('#f_bc');
+        bcEl.value=String(data.bc).trim().toUpperCase();
+        markOcrField(bcEl);
+      }
+      const noSpaceKeys=['ac','pn','sn','rno','wno'];
+      textKeys.forEach(k=>{
+        const el=$('#f_'+k);
+        if(el && data[k]!=null && String(data[k]).trim()!==''){
+          let val=String(data[k]).trim().toUpperCase();
+          if(noSpaceKeys.includes(k))val=val.replace(/\s+/g,'');
+          el.value=val;
+          markOcrField(el);
         }
-      };
-    });
+      });
+      // Reset Owner sebelum dicocokkan dengan A/C REG atau hasil pembacaan OCR
+      if(ownerInput){
+        ownerInput.value='';
+        delete ownerInput.dataset.autofilled;
+      }
+      ['rdate','ddate'].forEach(k=>{
+        const el=$('#f_'+k);
+        const val=toIsoInputDate(data[k]);
+        if(el && val){
+          el.value=val;
+          const disp=$('#f_'+k+'_disp');
+          if(disp)disp.textContent=fmtDateEn(val);
+          markOcrField(el);
+        }
+      });
+      if(data.rtype){
+        const matchedRt=RT.find(x=>x && x.toLowerCase()===String(data.rtype).trim().toLowerCase());
+        if(matchedRt){
+          const el=$('#f_rtype');
+          el.value=matchedRt;
+          markOcrField(el);
+        }
+      }
+      if(data.wtype){
+        const matchedWt=WT.find(x=>x && x.toLowerCase()===String(data.wtype).trim().toLowerCase());
+        if(matchedWt){
+          const el=$('#f_wtype');
+          el.value=matchedWt;
+          markOcrField(el);
+        }
+      }
+      if(data.status==='Serviceable' || data.status==='Unserviceable'){
+        const el=$('#f_status');
+        el.value=data.status;
+        markOcrField(el);
+      }
+      // Koreksi A/C REG berdasarkan daftar registrasi aktif di hangar saat ini (misal JAI / PK-JAI -> ER-JAI)
+      if(acInput && acInput.value.trim()){
+        const rawAc=acInput.value.trim().toUpperCase().replace(/\s+/g,'');
+        const scopedParts=filterByHangarScope(parts);
+        const scopedRegs=Array.from(new Set(scopedParts.map(item=>String(item.ac||'').trim().toUpperCase()).filter(Boolean)));
+        const allRegs=Array.from(new Set(parts.map(item=>String(item.ac||'').trim().toUpperCase()).filter(Boolean)));
+        const pool=scopedRegs.length?scopedRegs:allRegs;
+        if(pool.length && !pool.includes(rawAc)){
+          const sfxMatch=rawAc.match(/^(?:[A-Z]{1,2}-)?([A-Z0-9]{3,5})$/);
+          const sfx=sfxMatch?sfxMatch[1]:'';
+          if(sfx.length>=3){
+            const hits=pool.filter(r=>r.endsWith('-'+sfx) || r===sfx);
+            if(hits.length===1){
+              acInput.value=hits[0];
+              markOcrField(acInput);
+            }
+          }
+        }
+      }
+
+      // 1. Cek auto-fill Owner berdasarkan A/C REG dari database (ikut ditandai kuning OCR)
+      const ownerFilledFromAc = (acInput && typeof acInput._autoFillOwner === 'function')
+        ? acInput._autoFillOwner(true)
+        : false;
+      // 2. Jika belum terisi dari A/C REG dan hasil OCR membaca Owner, masukkan & tandai kuning OCR
+      if(ownerInput && !ownerFilledFromAc && data.owner && String(data.owner).trim()!==''){
+        const ocrOwner=String(data.owner).trim().toUpperCase();
+        ownerInput.innerHTML=buildOwnerOptions(ocrOwner);
+        ownerInput.value=ocrOwner;
+        markOcrField(ownerInput);
+      }
+      updateOcrBanner();
+      const firstHighlighted=app.querySelector('.ocr-filled');
+      if(firstHighlighted)firstHighlighted.scrollIntoView({behavior:'smooth',block:'center'});
+      return _ocrEngine || 'gemini';
+    } finally {
+      isApplyingOcr = false;
+    }
   };
 
-  $('#addUicBtn').onclick = () => {
-    const ov = document.createElement('div');
-    ov.id = 'subMd';
-    ov.innerHTML = `
-      <div class="sub-box">
-        <h3>Tambah UIC Baru</h3>
-        <p style="font-size:12px;color:var(--muted)">Wajib 2 atau 3 huruf kapital (tanpa angka/spasi) dan dicegah dari duplikasi.</p>
-        <input id="newMasterInp" maxlength="3" placeholder="CONTOH: TB / TBR / TBP" autocomplete="off">
-        <div class="row" style="margin-top:12px">
-          <button type="button" class="s" id="cancelM" style="flex:1">Batal</button>
-          <button type="button" class="p" id="saveM" style="flex:1">Simpan</button>
-        </div>
-      </div>`;
-    document.body.append(ov);
-    $('#newMasterInp').oninput = e => { e.target.value = e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3); };
-    $('#cancelM').onclick = () => ov.remove();
-    $('#saveM').onclick = () => run(async () => {
-      const clean = $('#newMasterInp').value.replace(/[^A-Za-z]/g, '').toUpperCase();
-      if (!/^[A-Z]{2,3}$/.test(clean)) throw new Error('UIC harus 2 atau 3 huruf');
-      const updatedList = await api('add_master', { type: 'uic', val: clean });
-      state.uics = updatedList;
-      $('#f_uic').innerHTML = `<option value="">-- PILIH UIC --</option>` +
-        updatedList.map(x => `<option value="${esc(x)}" ${x === clean ? 'selected' : ''}>${esc(x)}</option>`).join('');
-      ov.remove();
-      toast(`UIC "${clean}" tersimpan`);
-    });
+  const handleOcrFile=e=>{
+    const file=e.target.files && e.target.files[0];
+    if(!file)return;
+    run(async()=>{
+      const compressedTag=await compressImage(file,1600,0.85);
+      const extracted=await api('ocr_tag',{image:compressedTag,hangar:getEffectiveHangarScope()});
+      const engine=applyOcrResult(extracted);
+      const modelLabel=(extracted && extracted._ocrModel) || (engine==='drive'?'Google Drive OCR (Fallback)':'Gemini 3.5 Flash-Lite');
+      if(engine==='drive'){
+        showOcrBanner('drive', 'OCR via ' + modelLabel + ' — periksa tulisan tangan');
+      }else{
+        showOcrBanner('gemini', 'OCR via Gemini AI — cek kolom kuning');
+      }
+    }).finally(()=>{e.target.value=''});
   };
+  $('#btnOcrCam').onclick=()=>$('#inpOcrCam').click();
+  $('#btnOcrGal').onclick=()=>$('#inpOcrGal').click();
+  $('#inpOcrCam').onchange=handleOcrFile;
+  $('#inpOcrGal').onchange=handleOcrFile;
 
-  $('#btnSaveFinding').onclick = () => run(async () => {
-    if (!photoData) throw new Error('Foto finding wajib diambil/diupload di bagian awal');
-    if (!$('#f_kat').value || !selectedSubItem) throw new Error('Pilih Kategori dan klik item checklist pada tabel');
-    const res = await api('save_finding', {
-      photo: photoData,
-      area: $('#f_area').value.toUpperCase(),
-      darea: $('#f_darea').value.trim().toUpperCase(),
-      ac: $('#f_ac').value.trim().toUpperCase(),
-      item: $('#f_item').value.toUpperCase(),
-      kat: $('#f_kat').value.trim().toUpperCase(),
-      sub: selectedSubItem.trim().toUpperCase(),
-      desc: $('#f_desc').value.trim().toUpperCase(),
-      uic: $('#f_uic').value.trim().toUpperCase()
+  if($('#btnAuthDriveOcr')){
+    $('#btnAuthDriveOcr').onclick=()=>run(async()=>{
+      const res=await api('auth_drive_ocr',{});
+      toast((res && res.message) || 'Otorisasi Drive API OCR berhasil & siap digunakan!', 'gemini', 4500);
     });
-    await loadAll();
-    toast(`Finding ${res.id} tersimpan (Due Date: ${fmtDateEn(res.ddate)})`);
+  }
+
+  const handleFile=async e=>{
+    const file=e.target.files && e.target.files[0];
+    if(!file)return;
+    try{
+      photoData=await compressImage(file);
+      const estKb=Math.round((photoData.length*3)/4/1024);
+      renderPhotoWidget(false);
+      toast('Foto siap disimpan (~'+estKb+' KB)');
+    }catch(err){
+      toast(err.message);
+    }finally{
+      e.target.value='';
+    }
+  };
+  $('#inpCam').onchange=handleFile;
+  $('#inpGal').onchange=handleFile;
+
+  if(!p)$('#sc').onclick=()=>scan(async c=>{
+    const code=c.toUpperCase();
+    $('#f_bc').value=code;
+    const x=parts.find(r=>r.bc===code);
+    if(x && await askConfirm({
+      title:'Barcode Sudah Terdaftar',
+      msg:'Barcode '+code+' sudah ada di database. Buka mode edit untuk memperbarui data part ini?',
+      okText:'Edit Data'
+    }))go('in',x);
+  });
+
+  $('#sv').onclick=()=>run(async()=>{
+    const bc=$('#f_bc').value.trim();
+    if(!bc)throw new Error('Barcode wajib diisi');
+    if(!photoData){
+      renderPhotoWidget(true);
+      $('#photoWidget').scrollIntoView({behavior:'smooth',block:'center'});
+      throw new Error('Foto part wajib diambil terlebih dahulu');
+    }
+    const optSections=['Pekerjaan (9)','Pengesahan','Sisi Belakang (15), jika perlu'];
+    for(const [secTitle,fs] of S){
+      if(optSections.includes(secTitle))continue;
+      for(const [k,lbl] of fs){
+        if(k==='sn')continue;
+        const el=$('#f_'+k);
+        if(!el || !String(el.value||'').trim()){
+          if(el){
+            el.scrollIntoView({behavior:'smooth',block:'center'});
+            el.focus();
+          }
+          throw new Error(lbl+' wajib diisi');
+        }
+      }
+    }
+    const q={bc,photo:photoData};
+    S.forEach(([,fs])=>fs.forEach(([k])=>q[k]=$('#f_'+k).value));
+    await api('save',{p:q,isNew:!edit});
+    await load();
+    toast('Data & foto berhasil disimpan');
     go('list');
   });
 }
 
-// ----------------------------------------------------------------------------
-// SHARED HELPERS: FEEDBACK MODAL, FINDING CARD & EXPORT OPTIONS
-// ----------------------------------------------------------------------------
-function triggerDownloadExport(fmt, ids = null) {
-  return run(async () => {
-    const payload = { fmt };
-    if (Array.isArray(ids) && ids.length) payload.ids = ids;
-    const res = await api('export', payload);
-    const bin = atob(res.base64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bytes], { type: res.mimeType }));
-    a.download = res.fileName;
-    a.click();
-    toast('File ' + res.fileName + ' berhasil diunduh');
-  });
+function downloadBase64File(base64,fileName,mimeType){
+  if(!base64 || !fileName)throw new Error('Data file unduhan kosong dari server');
+  const bin=atob(base64);
+  const len=bin.length;
+  const bytes=new Uint8Array(len);
+  for(let i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);
+  const blob=new Blob([bytes],{type:mimeType||'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=fileName;
+  a.rel='noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
 }
 
-function promptExportModal(fmt, filteredIds, totalAllCount) {
-  const prev = $('#expOptMd');
-  if (prev) prev.remove();
+function openExportModal(){
+  const isCoView=view==='co';
+  const isCiView=view==='ci';
+  const isCheckView=isCoView || isCiView;
+  const curHangar=getEffectiveHangarScope();
+  const hangarLabel=curHangar!=='ALL'?getHangarScopeLabel(curHangar).toUpperCase():'';
+  const hangarScopedParts=filterByHangarScope(parts,curHangar);
 
-  const ov = document.createElement('div');
-  ov.id = 'expOptMd';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);z-index:65;display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `
-    <div class="sub-box" style="max-width:400px">
-      <h3>Export Laporan ${fmt.toUpperCase()}</h3>
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
-        Pilih cakupan data yang ingin diunduh:
-      </p>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button type="button" class="p" id="expOptFiltered">Sesuai Filter Saat Ini (${filteredIds.length} Data)</button>
-        <button type="button" class="s" id="expOptAll">Semua Data (${totalAllCount} Data)</button>
-        <button type="button" class="s" id="expOptCancel" style="margin-top:4px;color:var(--muted)">Batal</button>
-      </div>
-    </div>`;
-  document.body.append(ov);
+  const qEl=isCoView?$('#qCo'):(isCiView?$('#qCi'):$('#q'));
+  const fsEl=isCoView?$('#fsCo'):(isCiView?null:$('#fs'));
+  const fchkEl=(view==='list')?$('#fchk'):null;
+  const searchVal=((view==='list' || isCheckView) && qEl)?qEl.value.trim():'';
+  const statusVal=((view==='list' || isCoView) && fsEl)?fsEl.value:'';
+  const chkVal=fchkEl?fchkEl.value:'';
+  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
+  const baseParts=isCoView
+    ? hangarScopedParts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED')
+    : (isCiView ? hangarScopedParts.filter(p=>p.chk==='CHECK-OUT' && !isSendToCardex(p)) : hangarScopedParts);
 
-  $('#expOptCancel').onclick = () => ov.remove();
-  ov.onclick = e => { if (e.target === ov) ov.remove(); };
-  $('#expOptFiltered').onclick = () => {
-    ov.remove();
-    if (!filteredIds.length) { toast('Tidak ada data pada filter saat ini'); return; }
-    triggerDownloadExport(fmt, filteredIds);
-  };
-  $('#expOptAll').onclick = () => {
-    ov.remove();
-    triggerDownloadExport(fmt, null);
-  };
-}
+  const hasFilter=Boolean(isCheckView || curHangar!=='ALL' || searchVal || statusVal || chkVal);
+  const filterLabel=isCoView
+    ? [hangarLabel, 'READY CHECK-OUT', searchVal, statusVal].filter(Boolean).join(' - ').toUpperCase()
+    : (isCiView
+        ? [hangarLabel, 'STATUS CHECK-OUT', searchVal].filter(Boolean).join(' - ').toUpperCase()
+        : [hangarLabel, searchVal, statusVal ? (isOk(statusVal)?'SERVICEABLE':'UN-SERVICEABLE') : '', chkVal]
+            .filter(Boolean).join(' - ').toUpperCase());
 
-function openFeedbackModal(ids, onDone = null) {
-  if (!ids.length) return;
-  const canRespond = Boolean(me && (me.r === 'admin' || me.r === 'responder'));
-  if (!me) {
-    authModal('Silakan login sebagai Action Responder untuk mengisi tindak lanjut temuan.', () => openFeedbackModal(ids, onDone));
-    return;
-  }
-  if (!canRespond) {
-    toast('Akses ditolak: Hanya Action Responder yang dapat mengisi tindak lanjut');
-    return;
+  let selectedItems=[];
+  if(hasFilter){
+    const qLow=searchVal.toLowerCase();
+    selectedItems=baseParts.filter(p=>{
+      const matchSt=isCoView
+        ? (!statusVal || (statusVal==='AVAIL' ? !p.chk : p.chk==='CHECK-IN'))
+        : (isCiView ? true : (!statusVal || isOk(p.status)===isOk(statusVal)));
+      const matchChk=(view==='list' && chkVal)
+        ? (chkVal==='AVAIL'
+            ? !p.chk
+            : (chkVal.startsWith('CO:')
+                ? (p.chk==='CHECK-OUT' && String(p.coCat||'').trim().toUpperCase()===chkVal.slice(3))
+                : p.chk===chkVal))
+        : true;
+      return matchSt && matchChk && (!qLow || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.coCat].join(' ').toLowerCase().includes(qLow));
+    });
   }
 
-  const prev = $('#fbMd');
-  if (prev) prev.remove();
+  const allLocs=Array.from(new Set([
+    ...locations.filter(l=>{
+      const u=String(l||'').trim().toUpperCase();
+      return curHangar==='H1'?u.startsWith('H1-'):(curHangar==='H3'?u.startsWith('H3-'):true);
+    }),
+    ...hangarScopedParts.map(p=>String(p.loc||'').trim()).filter(Boolean)
+  ]));
 
-  let fbPhoto = '';
-  const lockedDiv = (me.div || '-').toUpperCase();
-  const isSingle = ids.length === 1;
-  const singleItem = isSingle ? state.findings.find(x => x.id === ids[0]) : null;
-
-  const ov = document.createElement('div');
-  ov.id = 'fbMd';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(2px);z-index:65;display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `
-    <div class="sheet">
-      <h3>${isSingle ? `Tindak Lanjut Temuan (${esc(ids[0])})` : `Tindak Lanjut Massal (${ids.length} Temuan)`}</h3>
-      ${isSingle && singleItem ? `
-        <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:12px;font-size:12px">
-          <div><b>${esc(singleItem.ac || '-')}</b> &bull; ${esc(singleItem.area)} (${esc(singleItem.darea || '-')})</div>
-          <div class="kat-title" style="margin-top:4px">${esc(singleItem.kat)}</div>
-          <div class="sub-title">&rarr; ${esc(singleItem.sub)}</div>
-          <div style="color:#334155;margin-top:4px">${esc(singleItem.desc || '-')}</div>
-        </div>
-      ` : `<p style="font-size:12px;color:var(--muted)">ID Terpilih: <b>${esc(ids.join(', '))}</b></p>`}
-
-      <label>Unit Penindak Lanjut (Terkunci Sesuai Profil Akun)
-        <input type="text" value="${esc(lockedDiv)}" readonly>
-      </label>
-
-      <label>Tindakan Perbaikan / Corrective Action <span style="color:var(--red)">*</span>
-        <textarea id="fbText" rows="3" placeholder="TULISKAN TINDAKAN PERBAIKAN..."></textarea>
-      </label>
-
-      <label>Foto Bukti Perbaikan (Opsional)
-        <input type="file" id="fbCam" accept="image/*" capture="environment" hidden>
-        <input type="file" id="fbGal" accept="image/*" hidden>
-        <div class="photo-box" id="fbPhotoBox" style="margin-top:6px"></div>
-      </label>
-
-      <div class="row" style="margin-top:14px">
-        <button type="button" class="s" id="closeFb" style="flex:1">Batal</button>
-        <button type="button" class="p" id="submitFb" style="flex:1">Simpan &amp; Close (${ids.length})</button>
+  modal(`
+    <h3>Export Laporan Holding TB</h3>
+    <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+      Pilih cakupan data dan format file yang ingin diunduh (Layout Landscape A4).
+    </p>
+    <label>Cakupan Data / Current Location
+      <select id="expLoc">
+        ${hasFilter?`<option value="SELECTED" selected>${esc(filterLabel)} (${selectedItems.length} part)</option>`:''}
+        <option value="ALL" ${!hasFilter?'selected':''}>${curHangar!=='ALL'?esc(getHangarScopeLabel(curHangar)):'Semua Lokasi'} (${hangarScopedParts.length} part)</option>
+        ${allLocs.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}
+      </select>
+    </label>
+    <label>Pilih Format Dokumen
+      <div class="fmt-grid">
+        <button type="button" class="ex" id="btnExpXlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+        <button type="button" class="p" id="btnExpPdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
       </div>
-    </div>`;
-  document.body.append(ov);
-
-  const renderFbPhoto = () => {
-    const box = ov.querySelector('#fbPhotoBox');
-    if (!box) return;
-    box.innerHTML = fbPhoto
-      ? `<div class="photo-preview"><img src="${fbPhoto}" alt="Preview Bukti Perbaikan"></div>
-         <div class="photo-actions" style="margin-top:8px">
-           <button type="button" class="s" id="btnFbCam">${ICO.cam}<span>Foto Ulang</span></button>
-           <button type="button" class="s" id="btnFbGal">${ICO.gal}<span>Ganti Galeri</span></button>
-         </div>
-         <button type="button" class="d" id="btnFbDel" style="width:100%;margin-top:6px">Hapus Foto</button>`
-      : `<div class="photo-actions">
-           <button type="button" class="s" id="btnFbCam">${ICO.cam}<span>Ambil Foto</span></button>
-           <button type="button" class="s" id="btnFbGal">${ICO.gal}<span>Upload Galeri</span></button>
-         </div>
-         <small style="display:block;margin-top:8px;color:var(--muted)">Ambil foto langsung dari kamera atau pilih dari galeri.</small>`;
-
-    ov.querySelector('#btnFbCam').onclick = () => ov.querySelector('#fbCam').click();
-    ov.querySelector('#btnFbGal').onclick = () => ov.querySelector('#fbGal').click();
-    const delBtn = ov.querySelector('#btnFbDel');
-    if (delBtn) delBtn.onclick = () => { fbPhoto = ''; renderFbPhoto(); };
-  };
-  renderFbPhoto();
-
-  const onFbFile = async e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    fbPhoto = await compressImage(f);
-    renderFbPhoto();
-    e.target.value = '';
-  };
-  ov.querySelector('#fbCam').onchange = onFbFile;
-  ov.querySelector('#fbGal').onchange = onFbFile;
-
-  $('#closeFb').onclick = () => ov.remove();
-
-  $('#submitFb').onclick = () => run(async () => {
-    await api('submit_feedback', {
-      ids,
-      div: lockedDiv,
-      fb: $('#fbText').value.trim().toUpperCase(),
-      fbphoto: fbPhoto
-    });
-    await loadAll();
-    ov.remove();
-    toast(`${ids.length} temuan berhasil di-CLOSE`);
-    if (typeof onDone === 'function') onDone();
-    else go(view);
-  });
-}
-
-function canEditFinding(f) {
-  if (!me || !f) return false;
-  if (me.r === 'admin') return true;
-  const cbyUpper = String(f.cby || '').trim().toUpperCase();
-  const nipUpper = String(me.nip || '').trim().toUpperCase();
-  return cbyUpper.startsWith(nipUpper + ' ') || cbyUpper.startsWith(nipUpper + '-');
-}
-
-function openEditFindingModal(f, onDone = null) {
-  if (!canEditFinding(f)) {
-    toast('Akses ditolak: Hanya pembuat finding atau Administrator yang dapat mengedit');
-    return;
-  }
-  const prev = $('#editFMd');
-  if (prev) prev.remove();
-
-  let edPhoto = '';
-  let edSub = String(f.sub || '').trim().toUpperCase();
-  const katKeys = Object.keys(state.katMap || {});
-  const curKat = String(f.kat || '').trim().toUpperCase();
-  if (curKat && !katKeys.includes(curKat)) katKeys.unshift(curKat);
-
-  const uicList = Array.from(new Set([...(state.uics || []), String(f.uic || '').trim().toUpperCase()].filter(Boolean))).sort();
-
-  const ov = document.createElement('div');
-  ov.id = 'editFMd';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(2px);z-index:66;display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `
-    <div class="sheet" style="max-width:620px">
-      <h3>Edit Finding (${esc(f.id)})</h3>
-      <p style="font-size:12px;color:var(--muted);margin-top:-6px;margin-bottom:12px">
-        Dibuat oleh: <b>${esc(f.cby || '-')}</b> &bull; Tanggal: <b>${esc(fmtDateEn(f.sdate))}</b>
-      </p>
-
-      <label>Foto Temuan (Kosongkan jika tidak ingin mengganti foto)
-        <input type="file" id="edCam" accept="image/*" capture="environment" hidden>
-        <input type="file" id="edGal" accept="image/*" hidden>
-        <div class="photo-box" id="edPhotoBox" style="margin-top:6px"></div>
-      </label>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <label>Area <span style="color:var(--red)">*</span>
-          <select id="ed_area">
-            ${AREA_DEFAULTS.map(a => `<option value="${esc(a)}" ${a === f.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}
-          </select>
-        </label>
-        <label>A/C Reg (Maks. 9 Karakter) <span style="color:var(--red)">*</span>
-          <input id="ed_ac" type="text" maxlength="9" value="${esc(f.ac || '')}">
-        </label>
-      </div>
-
-      <label>Detail Area
-        <input id="ed_darea" type="text" value="${esc(f.darea || '')}">
-      </label>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <label>Item Finding <span style="color:var(--red)">*</span>
-          <select id="ed_item">
-            ${ITEM_FINDINGS.map(it => `<option value="${esc(it)}" ${it === f.item ? 'selected' : ''}>${esc(it)}</option>`).join('')}
-          </select>
-        </label>
-        <label>UIC (Unit yang Dituju) <span style="color:var(--red)">*</span>
-          <select id="ed_uic">
-            ${uicList.map(u => `<option value="${esc(u)}" ${u === f.uic ? 'selected' : ''}>${esc(u)}</option>`).join('')}
-          </select>
-        </label>
-      </div>
-
-      <label>Kategori <span style="color:var(--red)">*</span>
-        <select id="ed_kat">
-          ${katKeys.map(k => `<option value="${esc(k)}" ${k === curKat ? 'selected' : ''}>${esc(k)}</option>`).join('')}
-        </select>
-      </label>
-
-      <div id="edKatTableBox" style="margin-bottom:12px"></div>
-
-      <label>Deskripsi Temuan
-        <textarea id="ed_desc" rows="3">${esc(f.desc || '')}</textarea>
-      </label>
-
-      <div class="row" style="margin-top:14px;margin-bottom:0">
-        <button type="button" class="s" id="btnCancelEditF" style="flex:1">Batal</button>
-        <button type="button" class="p" id="btnSaveEditF" style="flex:1">Simpan Perubahan</button>
-      </div>
-    </div>`;
-  document.body.append(ov);
-
-  const renderEdPhoto = () => {
-    const box = ov.querySelector('#edPhotoBox');
-    const previewUrl = edPhoto || f.photo || '';
-    box.innerHTML = previewUrl
-      ? `<div class="photo-preview"><img src="${previewUrl}" alt="Foto Temuan"></div>
-         <div class="photo-actions" style="margin-top:8px">
-           <button type="button" class="s" id="btnEdCam">${ICO.cam}<span>Foto Ulang</span></button>
-           <button type="button" class="s" id="btnEdGal">${ICO.gal}<span>Ganti Galeri</span></button>
-         </div>`
-      : `<div class="photo-actions">
-           <button type="button" class="s" id="btnEdCam">${ICO.cam}<span>Ambil Foto</span></button>
-           <button type="button" class="s" id="btnEdGal">${ICO.gal}<span>Upload Galeri</span></button>
-         </div>`;
-    ov.querySelector('#btnEdCam').onclick = () => ov.querySelector('#edCam').click();
-    ov.querySelector('#btnEdGal').onclick = () => ov.querySelector('#edGal').click();
-  };
-  renderEdPhoto();
-
-  const onEdFile = async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    edPhoto = await compressImage(file);
-    renderEdPhoto();
-    e.target.value = '';
-  };
-  ov.querySelector('#edCam').onchange = onEdFile;
-  ov.querySelector('#edGal').onchange = onEdFile;
-
-  const renderEdKatTable = katVal => {
-    const rows = (state.katMap && state.katMap[katVal]) ? state.katMap[katVal] : (edSub ? [edSub] : []);
-    const box = ov.querySelector('#edKatTableBox');
-    if (!rows.length) { box.innerHTML = ''; return; }
-    const idx = Math.max(0, katKeys.indexOf(katVal));
-    box.innerHTML = `
-      <div style="font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px">Sub-Item / Checklist:</div>
-      <div class="kat-tbl-wrap kat-theme-${idx % 5}">
-        <table class="kat-tbl">
-          <thead><tr><th style="width:40px">No</th><th>Item Checklist (${esc(katVal)})</th></tr></thead>
-          <tbody>
-            ${rows.map((txt, i) => {
-              const up = String(txt).toUpperCase();
-              return `<tr data-sub="${esc(up)}" class="${up === edSub ? 'sel-sub' : ''}"><td>${i + 1}</td><td>${esc(up)}</td></tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>`;
-    box.querySelectorAll('tbody tr').forEach(tr => {
-      tr.onclick = () => {
-        box.querySelectorAll('tbody tr').forEach(r => r.classList.remove('sel-sub'));
-        tr.classList.add('sel-sub');
-        edSub = tr.dataset.sub;
-      };
-    });
-  };
-  renderEdKatTable(curKat);
-  ov.querySelector('#ed_kat').onchange = e => {
-    edSub = '';
-    renderEdKatTable(e.target.value);
-  };
-  ov.querySelector('#ed_ac').oninput = e => {
-    e.target.value = e.target.value.replace(/\s+/g, '').toUpperCase().slice(0, 9);
-  };
-
-  ov.querySelector('#btnCancelEditF').onclick = () => ov.remove();
-  ov.querySelector('#btnSaveEditF').onclick = () => run(async () => {
-    if (!ov.querySelector('#ed_kat').value || !edSub) throw new Error('Pilih Kategori dan Sub-Item checklist');
-    await api('edit_finding', {
-      id: f.id,
-      photo: edPhoto,
-      area: ov.querySelector('#ed_area').value.toUpperCase(),
-      darea: ov.querySelector('#ed_darea').value.trim().toUpperCase(),
-      ac: ov.querySelector('#ed_ac').value.trim().toUpperCase(),
-      item: ov.querySelector('#ed_item').value.toUpperCase(),
-      kat: ov.querySelector('#ed_kat').value.trim().toUpperCase(),
-      sub: edSub.trim().toUpperCase(),
-      desc: ov.querySelector('#ed_desc').value.trim().toUpperCase(),
-      uic: ov.querySelector('#ed_uic').value.trim().toUpperCase()
-    });
-    await loadAll();
-    ov.remove();
-    toast(`Finding ${f.id} berhasil diperbarui`);
-    if (typeof onDone === 'function') onDone();
-    else go(view);
-  });
-}
-
-function renderFindingCardHtml(f, { today, repInfo, canRespond, canInteractOpen, selectedIds = null, allowCheckbox = false }) {
-  const sDisp = fmtDateEn(f.sdate);
-  const dIso = parseIsoDate(f.ddate);
-  const dDisp = fmtDateEn(f.ddate);
-  const isOverdue = f.status === 'OPEN' && dIso && dIso < today;
-  const isDueToday = f.status === 'OPEN' && dIso === today;
-  const repStat = repInfo.byId[f.id] || null;
-  const clickable = canInteractOpen && f.status === 'OPEN';
-  const editable = canEditFinding(f);
-  const itemCls = getItemBadgeClass(f.item);
-
-  return `
-    <div class="item ${f.status === 'CLOSED' ? 'closed' : ''} ${clickable ? 'can-click' : ''}" data-open-id="${clickable ? esc(f.id) : ''}">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
-          ${allowCheckbox && canRespond && f.status === 'OPEN' ? `<input type="checkbox" class="sel-f" data-id="${esc(f.id)}" ${selectedIds && selectedIds.has(f.id) ? 'checked' : ''}>` : ''}
-          <b style="font-size:13.5px;color:var(--navy)">${esc(f.id)}</b>
-          <span style="color:var(--muted)">&bull;</span>
-          <b style="color:var(--blue)">${esc(f.ac || '-')}</b>
-          <span class="pill ${itemCls}">${esc(f.item || '-')}</span>
-        </div>
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-          ${repStat ? `<span class="pill ${repStat.unit ? 'pill-rep' : 'pill-rep-global'}">${repStat.unit ? 'REPETITIVE UNIT' : 'REPETITIVE GLOBAL'}</span>` : ''}
-          ${isOverdue ? '<span class="pill pill-due">OVERDUE</span>' : ''}
-          ${isDueToday ? '<span class="pill pill-pending">DUE TODAY</span>' : ''}
-          <span class="badge ${f.status === 'CLOSED' ? 'ok' : ''}">${esc(f.status)}</span>
-        </div>
-      </div>
-
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px 14px">
-        <span>Area: <b style="color:var(--text)">${esc(f.area)}</b></span>
-        <span>Detail Area: <b style="color:var(--text)">${esc(f.darea || '-')}</b></span>
-        <span>Date: <b style="color:var(--text)">${esc(sDisp)}</b></span>
-        <span>Due Date: <b style="color:${isOverdue ? 'var(--red)' : 'var(--text)'}">${esc(dDisp)}</b></span>
-      </div>
-
-      <div style="margin-bottom:6px">
-        <div class="kat-title">${esc(f.kat)}</div>
-        <div class="sub-title">&rarr; ${esc(f.sub)}</div>
-      </div>
-
-      <div style="font-size:13px;color:#1e293b;margin-bottom:10px;background:#F8FAFC;padding:8px 10px;border-radius:8px;border:1px solid var(--border)">
-        ${esc(f.desc || '-')}
-      </div>
-
-      <div style="font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <span>UIC: <b>${esc(f.uic)}</b> &bull; Inspector: <b>${esc(f.cby || '-')}</b>${f.div ? ` &bull; Unit Respon: <b>${esc(f.div)}</b>` : ''}</span>
-        <span style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">
-          ${editable ? `<button type="button" class="s btn-edit-finding" data-edit-id="${esc(f.id)}" style="padding:4px 10px;font-size:11.5px">${ICO.edit}<span>Edit</span></button>` : ''}
-          ${clickable ? `<b style="color:var(--blue);font-size:12px">${me ? 'Ketuk kartu untuk tindak lanjut &rarr;' : 'Login untuk tindak lanjut &rarr;'}</b>` : ''}
-          ${f.photo ? `<a href="${esc(f.photo)}" target="_blank" class="photo-pill-btn temuan">${ICO.cam}<span>Foto Temuan</span></a>` : ''}
-          ${f.fbphoto ? `<a href="${esc(f.fbphoto)}" target="_blank" class="photo-pill-btn perbaikan">${ICO.gal}<span>Foto Perbaikan</span></a>` : ''}
-        </span>
-      </div>
-
-      ${f.status === 'CLOSED' ? `
-        <div style="margin-top:9px;padding:9px 11px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;font-size:12px;color:#065F46">
-          <b>Tindakan Perbaikan (${esc(f.fbby)} - ${esc(f.div || '-')}):</b> ${esc(f.fb)}
-        </div>` : ''}
-    </div>`;
-}
-
-
-// ----------------------------------------------------------------------------
-// LIST FINDINGS, FILTERS, SORTABLE TABLE / CARD & FEEDBACK
-// ----------------------------------------------------------------------------
-function listView() {
-  const selectedIds = new Set();
-  const today = todayWibStr();
-  let viewMode = isDesktop() ? 'table' : 'card';
-  let sortKey = 'sdate';
-  let sortDir = 'desc';
-  let statusFilter = 'ALL';
-  let uicFilter = 'ALL';
-  let currentFilteredIds = [];
-
-  const canRespond = Boolean(me && (me.r === 'admin' || me.r === 'responder'));
-  const canInteractOpen = !me || canRespond;
-
-  const allUics = Array.from(new Set([
-    ...(state.uics || []),
-    ...(state.findings || []).map(x => String(x.uic || '').trim().toUpperCase()).filter(Boolean)
-  ])).sort();
-
-  app.innerHTML = `
-    <div class="card" style="padding:14px">
-      <div class="ff-toolbar">
-        <div class="ff-search-row">
-          <div class="ff-search-box">
-            ${ICO.search}
-            <input id="qSearch" placeholder="Cari ID, A/C Reg, area, item, UIC..." autocomplete="off">
-          </div>
-          <button type="button" class="s ff-reset-btn" id="btnResetList" title="Reset semua filter">Reset</button>
-        </div>
-
-        <div class="ff-filter-row">
-          <select id="fStatusList" aria-label="Filter Status">
-            <option value="ALL">Status: Semua</option>
-            <option value="OPEN">Status: Open</option>
-            <option value="CLOSED">Status: Closed</option>
-          </select>
-          <select id="fUicList" aria-label="Filter UIC">
-            <option value="ALL">UIC: Semua Unit</option>
-            ${allUics.map(u => `<option value="${esc(u)}">UIC: ${esc(u)}</option>`).join('')}
-          </select>
-        </div>
-
-        <div class="ff-action-bar">
-          <div class="ff-action-left">
-            ${canRespond ? `
-              <button type="button" class="p" id="btnBatchFb" disabled style="width:auto;padding:7px 12px;font-size:12.5px">
-                ${ICO.check}<span id="lblBatchFb">Jawab Massal (0)</span>
-              </button>` : ''}
-            <span id="lblCountList" class="ff-count-badge"></span>
-          </div>
-          <div class="ff-action-right">
-            <div class="view-switch" role="group" aria-label="Mode Tampilan">
-              <button type="button" id="swTable" class="${viewMode === 'table' ? 'active' : ''}">${ICO.tbl}<span>Tabel</span></button>
-              <button type="button" id="swCard" class="${viewMode === 'card' ? 'active' : ''}">${ICO.card}<span>Card</span></button>
-            </div>
-            <button type="button" class="btn-sq xlsx" id="expXlsx" title="Export Excel">${ICO.excel}</button>
-            <button type="button" class="btn-sq pdf" id="expPdf" title="Export PDF">${ICO.pdf}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div id="findingList"></div>`;
-
-
-  const syncBatchBtn = () => {
-    if ($('#btnBatchFb')) {
-      $('#btnBatchFb').disabled = selectedIds.size === 0;
-      $('#lblBatchFb').textContent = `Jawab Massal (${selectedIds.size})`;
+    </label>
+  `);
+  const triggerExport=fmt=>run(async()=>{
+    const loc=$('#expLoc').value;
+    if(loc==='SELECTED' && selectedItems.length===0){
+      throw new Error('Tidak ada data hasil filter/pencarian untuk diexport');
     }
+    const payload=loc==='SELECTED'
+      ? {loc,fmt,bcs:selectedItems.map(p=>p.bc),label:filterLabel}
+      : (loc==='ALL' && curHangar!=='ALL'
+          ? {loc:'SELECTED',fmt,bcs:hangarScopedParts.map(p=>p.bc),label:hangarLabel}
+          : {loc,fmt});
+    const res=await api('export',payload);
+    downloadBase64File(res.base64,res.fileName,res.mimeType);
+    closeM();
+    toast('File '+res.fileName+' berhasil diunduh');
+  });
+  $('#btnExpXlsx').onclick=()=>triggerExport('xlsx');
+  $('#btnExpPdf').onclick=()=>triggerExport('pdf');
+}
+
+function triggerBatchLocationUpdate(selectedSet, onDone){
+  const bcs=Array.from(selectedSet);
+  if(!bcs.length){
+    toast('Pilih minimal 1 part terlebih dahulu');
+    return;
+  }
+  const items=bcs.map(bc=>parts.find(p=>p.bc===bc)||{bc,pn:'-',sn:'-',desc:'-',loc:'-'});
+
+  modal(`
+    <h3 style="margin-bottom:6px">Update Lokasi Massal (${items.length} Item)</h3>
+    <p style="font-size:12.5px;color:#334155;margin:0 0 10px">
+      Lokasi &amp; catatan akan diperbarui pada <b>${items.length} item</b> berikut. <b>Status masing-masing item (SVC/UNSVC) tidak berubah.</b>
+    </p>
+    <div class="batch-preview-wrap">
+      <table class="batch-preview-tbl">
+        <thead>
+          <tr>
+            <th style="width:34px;text-align:center">No</th>
+            <th>Barcode</th>
+            <th>Part Number</th>
+            <th>Serial Number</th>
+            <th>Lokasi Lama</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map((p,idx)=>`
+            <tr>
+              <td style="text-align:center">${idx+1}</td>
+              <td><b>${esc(p.bc)}</b></td>
+              <td>${esc(p.pn)||'-'}</td>
+              <td>${esc(p.sn)||'-'}</td>
+              <td>${esc(p.loc)||'-'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <label>Current Location Baru <span style="color:var(--red)">*</span>
+      <div class="row" style="margin-bottom:0">
+        <select id="batchLocSel">${buildLocationOptions('')}</select>
+        <button type="button" class="s" id="batchLocAdd" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button>
+      </div>
+    </label>
+    <label>Catatan Pergerakan <span style="color:var(--red)">*</span>
+      <input id="batchLocNote" type="text" placeholder="Contoh: RELOKASI PENYIMPANAN KE RACK B2">
+    </label>
+    <div class="row" style="margin-top:14px;margin-bottom:0">
+      <button type="button" class="s" id="batchLocCancel" style="flex:1">Batal</button>
+      <button type="button" class="p" id="batchLocConfirm" style="flex:1;padding:10px 14px;font-weight:700">
+        ${ICO.check}<span>Simpan Update (${items.length})</span>
+      </button>
+    </div>
+  `);
+
+  $('#batchLocAdd').onclick=()=>promptAddLocation($('#batchLocSel'));
+  $('#batchLocCancel').onclick=closeM;
+  const submitBatchLoc=()=>{
+    const loc=$('#batchLocSel').value.trim();
+    const note=$('#batchLocNote').value.trim();
+    if(!loc){
+      $('#batchLocSel').focus();
+      toast('Current Location baru wajib dipilih');
+      return;
+    }
+    if(!note){
+      $('#batchLocNote').focus();
+      toast('Catatan pergerakan wajib diisi');
+      return;
+    }
+    run(async()=>{
+      const res=await api('track_batch',{bcs,loc,note});
+      await load();
+      closeM();
+      toast((res.count||items.length)+' part berhasil dipindahkan ke '+loc);
+      if(typeof onDone==='function')onDone();
+    });
+  };
+  $('#batchLocConfirm').onclick=submitBatchLoc;
+  $('#batchLocNote').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitBatchLoc()}};
+  requestAnimationFrame(()=>$('#batchLocSel').focus());
+}
+
+function listView(){
+  const isPic=canWrite();
+  const selected=new Set();
+  app.innerHTML=`
+    ${renderHangarBarHtml(parts)}
+    <div class=card>
+      <div class=row>
+        <input id=q placeholder="CARI BARCODE / PN / SN / LOKASI" type=search value="${esc(listQuery)}">
+        <button class=s id=sc type=button>${ICO.scan}<span>Scan</span></button>
+      </div>
+      <div class=row style="flex-wrap:wrap">
+        <select id=fs>
+          <option value="" ${listStatus===''?'selected':''}>Semua Status</option>
+          <option value="Serviceable" ${listStatus==='Serviceable'?'selected':''}>Serviceable</option>
+          <option value="Unserviceable" ${listStatus==='Unserviceable'?'selected':''}>Un-Serviceable</option>
+          <option value="Scrap" ${listStatus==='Scrap'?'selected':''}>Scrap</option>
+        </select>
+        <select id=fchk>
+          <option value="" ${listChk===''?'selected':''}>Semua Check Status</option>
+          <option value="AVAIL" ${listChk==='AVAIL'?'selected':''}>Avail (Belum Check-In/Out)</option>
+          <option value="CHECK-IN" ${listChk==='CHECK-IN'?'selected':''}>Check-In</option>
+          <option value="CHECK-OUT" ${listChk==='CHECK-OUT'?'selected':''}>Semua Check-Out</option>
+          ${Array.from(new Set([
+            ...coReasons.map(x=>String(x||'').trim().toUpperCase()),
+            ...parts.map(p=>String(p.coCat||'').trim().toUpperCase())
+          ].filter(Boolean))).sort().map(cat=>
+            `<option value="CO:${esc(cat)}" ${listChk==='CO:'+cat?'selected':''}>Check-Out: ${esc(cat)}</option>`
+          ).join('')}
+          <option value="INSTALLED" ${listChk==='INSTALLED'?'selected':''}>Installed</option>
+        </select>
+      </div>
+      <div class=row>
+        <button class=d id=rstList type=button style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class=s id=rf type=button style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id=cnt style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan">
+            <button type="button" id="modeCards" class="${listMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="modeTable" class="${listMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+          </div>
+          <button type="button" class="ex" id="btnExport" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+      ${isPic?`
+        <div class="batch-bar" id="listBatchBar" hidden>
+          <label style="display:inline-flex;align-items:center;gap:10px;margin:0;width:auto;cursor:pointer;font-size:13px;padding:4px 6px">
+            <input type="checkbox" id="listSelAll" class="sel-chk">
+            <span id="listSelAllLbl">Select All (0)</span>
+          </label>
+          <button type="button" class="p" id="btnBatchListLoc" disabled style="width:auto;padding:8px 14px;font-size:12.5px">
+            ${ICO.edit}<span id="btnBatchListLocTxt">Update Lokasi (0)</span>
+          </button>
+        </div>
+      `:''}
+    </div>
+    <div id=ls></div>`;
+
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    listView();
+  });
+
+  curPage=1;
+  const getFiltered=()=>{
+    listQuery=$('#q').value;
+    listStatus=$('#fs').value;
+    listChk=$('#fchk').value;
+    const q=listQuery.toLowerCase(),f=listStatus,fc=listChk;
+    return filterByHangarScope(parts).filter(p=>{
+      const matchSt=!f || (f==='Serviceable'?isServSt(p.status):(f==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
+      const matchChk=!fc
+        ? true
+        : (fc==='AVAIL'
+            ? !p.chk
+            : (fc.startsWith('CO:')
+                ? (p.chk==='CHECK-OUT' && String(p.coCat||'').trim().toUpperCase()===fc.slice(3))
+                : p.chk===fc));
+      return matchSt &&
+        matchChk &&
+        (!q||[p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc,p.scref,p.coCat].join(' ').toLowerCase().includes(q));
+    });
   };
 
-  const sortArrow = key => sortKey === key ? `<span class="sort-ind">${sortDir === 'asc' ? '▲' : '▼'}</span>` : '';
+  const syncBatchUi=(filtered)=>{
+    if(!isPic)return;
+    const bar=$('#listBatchBar');
+    if(!bar)return;
+    bar.hidden=filtered.length===0;
+    const filteredBcs=filtered.map(p=>p.bc);
+    const selectedInFilter=filteredBcs.filter(bc=>selected.has(bc)).length;
+    const allChecked=filteredBcs.length>0 && selectedInFilter===filteredBcs.length;
 
-  const renderList = () => {
-    const q = $('#qSearch').value.trim().toUpperCase();
-    const repInfo = computeRepetitiveAnalysis(state.findings);
+    const selAll=$('#listSelAll');
+    selAll.checked=allChecked;
+    selAll.indeterminate=selectedInFilter>0 && !allChecked;
+    $('#listSelAllLbl').textContent=`Select All (${filtered.length} hasil filter)`;
 
-    const filtered = state.findings
-      .filter(f => {
-        if (statusFilter !== 'ALL' && String(f.status || '').toUpperCase() !== statusFilter) return false;
-        if (uicFilter !== 'ALL' && String(f.uic || '').toUpperCase() !== uicFilter) return false;
-        if (!q) return true;
-        const sIso = parseIsoDate(f.sdate);
-        const dIso = parseIsoDate(f.ddate);
-        const isOverdue = f.status === 'OPEN' && dIso && dIso < today;
-        const isRep = Boolean(repInfo.byId[f.id]);
-        const searchable = [
-          f.id, sIso, fmtDateEn(sIso), dIso, fmtDateEn(dIso), f.ac, f.area, f.darea, f.item,
-          f.kat, f.sub, f.uic, f.div, f.status, f.desc, f.cby, f.fbby,
-          isOverdue ? 'OVERDUE' : '',
-          isRep ? 'REPETITIVE' : ''
-        ].join(' ').toUpperCase();
-        return q.split(/\s+/).every(term => searchable.includes(term));
-      })
-      .sort((a, b) => {
-        const va = (sortKey === 'sdate' || sortKey === 'ddate')
-          ? parseIsoDate(a[sortKey])
-          : String(a[sortKey] || '').toUpperCase();
-        const vb = (sortKey === 'sdate' || sortKey === 'ddate')
-          ? parseIsoDate(b[sortKey])
-          : String(b[sortKey] || '').toUpperCase();
-        const cmp = va.localeCompare(vb, undefined, { numeric: true });
-        return sortDir === 'asc' ? cmp : -cmp;
-      });
+    const btn=$('#btnBatchListLoc');
+    btn.disabled=selected.size===0;
+    $('#btnBatchListLocTxt').textContent=`Update Lokasi (${selected.size})`;
+  };
 
-    currentFilteredIds = filtered.map(x => x.id);
-    if ($('#lblCountList')) $('#lblCountList').textContent = `${filtered.length} dari ${state.findings.length} temuan`;
+  const draw=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(curPage>totalPages)curPage=totalPages;
+    const startIdx=(curPage-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
 
-    if (!filtered.length) {
-      $('#findingList').innerHTML = '<div class="card">Tidak ada data temuan sesuai filter yang dipilih.</div>';
+    $('#cnt').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part`
+      : '0 part';
+
+    syncBatchUi(r);
+
+    if(!total){
+      $('#ls').classList.remove('cards-grid');
+      $('#ls').innerHTML=`<div class="card ctr">Belum ada data.${isPic?' Buka menu Input Data untuk menambah part.':''}</div>`;
       return;
     }
 
-    if (viewMode === 'table') {
-      $('#findingList').innerHTML = `
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="pgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="pgPrev" ${curPage<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${curPage} / ${totalPages}</span>
+          <button type="button" class="s" id="pgNext" ${curPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
+
+    $('#ls').classList.toggle('cards-grid', listMode==='cards');
+    if(listMode==='table'){
+      $('#ls').innerHTML=`
         <div class="tbl-wrap">
-          <table class="data-tbl">
-            <colgroup>
-              ${canRespond ? '<col style="width:44px">' : ''}
-              <col style="width:138px">
-              <col style="width:105px">
-              <col style="width:155px">
-              <col style="width:270px">
-              <col style="width:125px">
-              <col style="width:185px">
-              <col style="width:125px">
-            </colgroup>
+          <table class="part-tbl">
             <thead>
               <tr>
-                ${canRespond ? '<th style="text-align:center">Pilih</th>' : ''}
-                <th class="sortable" data-sort="sdate">ID &amp; Date ${sortArrow('sdate')}</th>
-                <th class="sortable" data-sort="ddate">Due Date ${sortArrow('ddate')}</th>
-                <th class="sortable" data-sort="ac">A/C &amp; Area ${sortArrow('ac')}</th>
-                <th class="sortable" data-sort="kat">Kategori &amp; Temuan ${sortArrow('kat')}</th>
-                <th class="sortable" data-sort="uic">UIC &amp; Inspector ${sortArrow('uic')}</th>
-                <th class="sortable" data-sort="status">Status &amp; Tindak Lanjut ${sortArrow('status')}</th>
-                <th>Foto</th>
+                ${isPic?'<th style="width:46px;text-align:center">Pilih</th>':''}
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Description</th>
+                <th>Part Number</th>
+                <th>Serial Number</th>
+                <th>Lokasi</th>
+                <th>Status</th>
+                <th>Discrepancies</th>
               </tr>
             </thead>
             <tbody>
-              ${filtered.map(f => {
-                const sDisp = fmtDateEn(f.sdate);
-                const dIso = parseIsoDate(f.ddate);
-                const dDisp = fmtDateEn(f.ddate);
-                const isOverdue = f.status === 'OPEN' && dIso && dIso < today;
-                const isDueToday = f.status === 'OPEN' && dIso === today;
-                const repStat = repInfo.byId[f.id] || null;
-                const clickable = canInteractOpen && f.status === 'OPEN';
-                const itemCls = getItemBadgeClass(f.item);
+              ${paged.map(p=>{
+                const isSel=selected.has(p.bc);
                 return `
-                  <tr class="${clickable ? 'can-click' : ''}" data-open-id="${clickable ? esc(f.id) : ''}">
-                    ${canRespond ? `<td style="text-align:center">${f.status === 'OPEN' ? `<input type="checkbox" class="sel-f" data-id="${esc(f.id)}" ${selectedIds.has(f.id) ? 'checked' : ''}>` : ''}</td>` : ''}
+                  <tr class="row-item ${getStatusRowCls(p.status)} ${isSel?'selected-row':''}" data-bc="${esc(p.bc)}">
+                    ${isPic?`<td class="chk-cell"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></td>`:''}
+                    <td><b>${esc(p.bc)}</b></td>
+                    <td>${esc(p.ac)||'-'}</td>
+                    <td>${esc(p.desc)||'-'}</td>
+                    <td>${esc(p.pn)||'-'}</td>
+                    <td>${esc(p.sn)||'-'}</td>
+                    <td>${esc(p.loc)||'-'}</td>
                     <td>
-                      <b style="color:var(--navy)">${esc(f.id)}</b><br>
-                      <small style="color:var(--muted)">${esc(sDisp)}</small>
-                    </td>
-                    <td>
-                      <b style="color:${isOverdue ? 'var(--red)' : 'var(--text)'}">${esc(dDisp)}</b>
-                      ${isOverdue ? '<div style="margin-top:4px"><span class="pill pill-due">OVERDUE</span></div>' : ''}
-                      ${isDueToday ? '<div style="margin-top:4px"><span class="pill pill-pending">DUE TODAY</span></div>' : ''}
-                    </td>
-                    <td>
-                      <b style="color:var(--blue)">${esc(f.ac || '-')}</b><br>
-                      <span style="font-size:12px;font-weight:600">${esc(f.area)}</span><br>
-                      <small style="color:var(--muted)">Detail: ${esc(f.darea || '-')}</small>
-                    </td>
-                    <td>
-                      <span class="pill ${itemCls}" style="margin-bottom:4px">${esc(f.item)}</span>
-                      <div class="kat-title">${esc(f.kat)}</div>
-                      <div class="sub-title">&rarr; ${esc(f.sub)}</div>
-                      <div style="font-size:12px;color:#334155;margin-top:4px">${esc(f.desc || '-')}</div>
-                    </td>
-                    <td>
-                      <b>UIC: ${esc(f.uic)}</b><br>
-                      <small style="color:var(--muted)">${esc(f.cby || '-')}</small>
-                    </td>
-                    <td>
-                      <span class="badge ${f.status === 'CLOSED' ? 'ok' : ''}">${esc(f.status)}</span>
-                      ${repStat ? `<div style="margin-top:4px"><span class="pill ${repStat.unit ? 'pill-rep' : 'pill-rep-global'}">${repStat.unit ? 'REPETITIVE UNIT' : 'REPETITIVE GLOBAL'}</span></div>` : ''}
-                      ${clickable ? `<div style="font-size:11px;color:var(--blue);font-weight:700;margin-top:4px">${me ? 'Klik baris untuk respon' : 'Login untuk respon'}</div>` : ''}
-                      ${f.status === 'CLOSED' ? `<div style="font-size:11px;color:#065f46;margin-top:4px"><b>${esc(f.fbby)} (${esc(f.div || '-')}):</b> ${esc(f.fb)}</div>` : ''}
-                    </td>
-                    <td>
-                      <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">
-                        ${canEditFinding(f) ? `<button type="button" class="s btn-edit-finding" data-edit-id="${esc(f.id)}" style="padding:4px 9px;font-size:11px">${ICO.edit}<span>Edit</span></button>` : ''}
-                        ${f.photo ? `<a href="${esc(f.photo)}" target="_blank" class="photo-pill-btn temuan">${ICO.cam}<span>Temuan</span></a>` : '<span style="color:var(--muted)">-</span>'}
-                        ${f.fbphoto ? `<a href="${esc(f.fbphoto)}" target="_blank" class="photo-pill-btn perbaikan">${ICO.gal}<span>Perbaikan</span></a>` : ''}
+                      <div style="display:inline-flex;align-items:flex-start;gap:4px;flex-wrap:wrap">
+                        <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
+                        ${p.chk?`<div style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2">
+                          <span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>
+                          ${p.chk==='CHECK-OUT'&&p.coCat?`<span style="font-size:10px;font-weight:700;color:#9a3412;margin-top:2px;padding-left:2px;letter-spacing:.2px">${esc(p.coCat)}</span>`:''}
+                        </div>`:''}
                       </div>
                     </td>
+                    <td>${esc(p.disc)||'-'}</td>
                   </tr>`;
               }).join('')}
             </tbody>
           </table>
-        </div>`;
-
-      $('#findingList').querySelectorAll('th.sortable').forEach(th => {
-        th.onclick = () => {
-          const k = th.dataset.sort;
-          if (sortKey === k) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-          else { sortKey = k; sortDir = 'asc'; }
-          renderList();
-        };
-      });
-    } else {
-      $('#findingList').innerHTML = filtered.map(f =>
-        renderFindingCardHtml(f, { today, repInfo, canRespond, canInteractOpen, selectedIds, allowCheckbox: true })
-      ).join('');
+        </div>${pgHtml}`;
+    }else{
+      $('#ls').innerHTML=paged.map(p=>{
+        const isSel=selected.has(p.bc);
+        return `
+          <div class="item ${getStatusCardCls(p.status)} ${isSel?'selected-card':''}" data-bc="${esc(p.bc)}">
+            <div class=row>
+              <div style="display:flex;align-items:center;gap:4px;min-width:0">
+                ${isPic?`<label class="chk-zone" aria-label="Pilih ${esc(p.bc)}"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></label>`:''}
+                <b>${esc(p.bc)}</b>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                ${p.chk?`<div style="display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.2">
+                  <span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>
+                  ${p.chk==='CHECK-OUT'&&p.coCat?`<span style="font-size:10px;font-weight:700;color:#9a3412;margin-top:2px;padding-right:2px">${esc(p.coCat)}</span>`:''}
+                </div>`:''}
+                <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
+              </div>
+            </div>
+            <div>${esc(p.desc)||'-'}</div>
+            <small>
+              <span>PN ${esc(p.pn)||'-'} | SN ${esc(p.sn)||'-'} | Lokasi: ${esc(p.loc)||'-'}</span>
+              ${p.photo?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
+            </small>
+          </div>`;
+      }).join('')+pgHtml;
     }
 
-    $('#findingList').querySelectorAll('.btn-edit-finding').forEach(btn => {
-      btn.onclick = e => {
-        e.stopPropagation();
-        const target = state.findings.find(x => x.id === btn.dataset.editId);
-        if (target) openEditFindingModal(target, () => listView());
-      };
-    });
-
-    $('#findingList').querySelectorAll('.sel-f').forEach(chk => {
-      chk.onclick = e => e.stopPropagation();
-      chk.onchange = e => {
-        if (e.target.checked) selectedIds.add(chk.dataset.id);
-        else selectedIds.delete(chk.dataset.id);
-        syncBatchBtn();
-      };
-    });
-
-    $('#findingList').querySelectorAll('[data-open-id]').forEach(el => {
-
-      const id = el.dataset.openId;
-      if (!id) return;
-      el.onclick = e => {
-        if (e.target.closest('a, input, button')) return;
-        openFeedbackModal([id], () => listView());
-      };
-    });
+    $('#pgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      curPage=1;
+      draw();
+    };
+    $('#pgPrev').onclick=()=>{if(curPage>1){curPage--;draw();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#pgNext').onclick=()=>{if(curPage<totalPages){curPage++;draw();window.scrollTo({top:0,behavior:'smooth'})}};
   };
 
-  renderList();
-  $('#qSearch').oninput = renderList;
-  $('#fStatusList').onchange = e => { statusFilter = e.target.value; renderList(); };
-  $('#fUicList').onchange = e => { uicFilter = e.target.value; renderList(); };
-
-  $('#swTable').onclick = () => {
-    viewMode = 'table';
-    $('#swTable').classList.add('active');
-    $('#swCard').classList.remove('active');
-    renderList();
+  draw();
+  let searchTimer=null;
+  $('#q').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{curPage=1;draw()},120);
   };
-  $('#swCard').onclick = () => {
-    viewMode = 'card';
-    $('#swCard').classList.add('active');
-    $('#swTable').classList.remove('active');
-    renderList();
+  $('#fs').onchange=()=>{curPage=1;draw()};
+  $('#fchk').onchange=()=>{curPage=1;draw()};
+  $('#modeCards').onclick=()=>{
+    listMode='cards';localStorage.setItem('listMode','cards');
+    $('#modeCards').classList.add('active');$('#modeTable').classList.remove('active');
+    draw();
+  };
+  $('#modeTable').onclick=()=>{
+    listMode='table';localStorage.setItem('listMode','table');
+    $('#modeTable').classList.add('active');$('#modeCards').classList.remove('active');
+    draw();
+  };
+  $('#rstList').onclick=()=>{
+    listQuery='';
+    listStatus='';
+    listChk='';
+    $('#q').value='';
+    $('#fs').value='';
+    $('#fchk').value='';
+    selected.clear();
+    curPage=1;
+    draw();
+  };
+  $('#rf').onclick=()=>run(async()=>{await load();selected.clear();listView()});
+  $('#btnExport').onclick=openExportModal;
+
+  const toggleListItem=(bc, forceState)=>{
+    const nextState=typeof forceState==='boolean'?forceState:!selected.has(bc);
+    if(nextState)selected.add(bc);
+    else selected.delete(bc);
+    const chk=$('#ls').querySelector(`.item-chk[data-bc="${CSS.escape(bc)}"]`);
+    if(chk){
+      chk.checked=nextState;
+      const card=chk.closest('.item');
+      if(card)card.classList.toggle('selected-card', nextState);
+      const tr=chk.closest('tr');
+      if(tr)tr.classList.toggle('selected-row', nextState);
+    }
+    syncBatchUi(getFiltered());
   };
 
-  $('#btnResetList').onclick = () => {
-    $('#qSearch').value = '';
-    statusFilter = 'ALL';
-    uicFilter = 'ALL';
-    $('#fStatusList').value = 'ALL';
-    $('#fUicList').value = 'ALL';
-    renderList();
-  };
-
-  if ($('#btnBatchFb')) {
-    $('#btnBatchFb').onclick = () => openFeedbackModal(Array.from(selectedIds), () => listView());
+  if(isPic){
+    $('#listSelAll').onclick=e=>{
+      const r=getFiltered();
+      if(e.target.checked)r.forEach(p=>selected.add(p.bc));
+      else r.forEach(p=>selected.delete(p.bc));
+      draw();
+    };
+    $('#btnBatchListLoc').onclick=()=>{
+      triggerBatchLocationUpdate(selected, ()=>{
+        selected.clear();
+        listView();
+      });
+    };
   }
 
-  $('#expXlsx').onclick = () => promptExportModal('xlsx', currentFilteredIds, state.findings.length);
-  $('#expPdf').onclick = () => promptExportModal('pdf', currentFilteredIds, state.findings.length);
-}
-
-
-// ----------------------------------------------------------------------------
-// HELPER REPETITIVE: > 3 KALI DALAM <= 9 HARI AKTIF (AUTO-RESET SETELAH 9 HARI)
-// MENCakup PENGELOMPOKAN PER UIC DAN GLOBAL LINTAS UIC
-// ----------------------------------------------------------------------------
-function computeRepetitiveAnalysis(findings) {
-  const todayIso = todayWibStr();
-  const todayMs = Date.parse(todayIso + 'T00:00:00Z');
-  const WINDOW_MS = 9 * 86400000; // 7 hari + 2 hari = 9 hari
-
-  const evaluateGroups = keyFn => {
-    const groups = {};
-    (findings || []).forEach(f => {
-      const iso = parseIsoDate(f.sdate);
-      if (!iso) return;
-      const ms = Date.parse(iso + 'T00:00:00Z');
-      if (isNaN(ms)) return;
-      const key = keyFn(f);
-      if (!groups[key]) groups[key] = [];
-      groups[key].push({ id: f.id, ms });
-    });
-
-    const activeIds = new Set();
-    Object.values(groups).forEach(arr => {
-      if (arr.length <= 3) return; // Wajib muncul > 3 kali (minimal 4 kali)
-      arr.sort((a, b) => a.ms - b.ms);
-      for (let i = 0; i < arr.length; i++) {
-        const winEnd = arr[i].ms + WINDOW_MS;
-        const inWin = arr.filter(x => x.ms >= arr[i].ms && x.ms <= winEnd);
-        if (inWin.length > 3) {
-          const latestMs = inWin[inWin.length - 1].ms;
-          // Auto-reset: hanya aktif jika 9 hari dari kejadian terakhir di window belum lewat hari ini
-          if (todayMs <= latestMs + WINDOW_MS) {
-            inWin.forEach(x => activeIds.add(x.id));
-          }
-        }
+  $('#ls').onclick=e=>{
+    const zone=e.target.closest('.chk-zone, .chk-cell');
+    if(zone){
+      const chk=zone.querySelector('.item-chk');
+      if(chk){
+        if(e.target!==chk)e.preventDefault();
+        const nextState=e.target===chk?chk.checked:!chk.checked;
+        toggleListItem(chk.dataset.bc, nextState);
       }
-    });
-    return activeIds;
-  };
-
-  const unitRepIds = evaluateGroups(f =>
-    [f.uic || '', f.sub || ''].map(x => String(x).trim().toUpperCase()).join('||')
-  );
-  const globalRepIds = evaluateGroups(f =>
-    String(f.sub || '').trim().toUpperCase()
-  );
-
-
-  const byId = {};
-  (findings || []).forEach(f => {
-    const u = unitRepIds.has(f.id);
-    const g = globalRepIds.has(f.id);
-    if (u || g) byId[f.id] = { unit: u, global: g };
-  });
-
-  return { unitRepIds, globalRepIds, byId };
-}
-
-// ----------------------------------------------------------------------------
-// DASHBOARD ANALITIK: STACKED OPEN/CLOSED, DRILL-DOWN CARD & REPETITIVE
-// ----------------------------------------------------------------------------
-function dashView() {
-  const today = todayWibStr();
-  const charts = {};
-  const drawChart = (key, sel, cfg) => {
-    if (!window.Chart) return;
-    if (charts[key]) charts[key].destroy();
-    const cv = $(sel);
-    if (cv) charts[key] = new Chart(cv, cfg);
-  };
-
-  let periodMode = 'all';
-  let selectedUnit = 'ALL';
-  let selectedKatDetail = 'ALL';
-  let showAllInspector = false;
-  let showAllResponder = false;
-  let lastFilteredRows = [];
-
-  const canRespond = Boolean(me && (me.r === 'admin' || me.r === 'responder'));
-  const canInteractOpen = !me || canRespond;
-
-  const getWeekBounds = iso => {
-    const [y, m, d] = iso.split('-').map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    const day = dt.getUTCDay() || 7;
-    const mon = new Date(dt); mon.setUTCDate(dt.getUTCDate() - (day - 1));
-    const sun = new Date(mon); sun.setUTCDate(mon.getUTCDate() + 6);
-    return [mon.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
-  };
-
-  const getIsoWeekLabel = iso => {
-    const [y, m, d] = iso.split('-').map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    const dayNum = dt.getUTCDay() || 7;
-    dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
-    const wk = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
-    return 'W' + String(wk).padStart(2, '0');
-  };
-
-  const curYear = today.slice(0, 4);
-  const curMonth = today.slice(0, 7);
-  const [wkStart, wkEnd] = getWeekBounds(today);
-
-  const openDrillModal = (title, items, subtitle = '', opts = {}) => {
-    const prev = $('#md');
-    if (prev) prev.remove();
-    const repInfo = computeRepetitiveAnalysis(state.findings);
-    const enableSubFilter = Boolean(opts.enableSubFilter);
-    const sortByDominant = Boolean(opts.sortByDominant);
-
-    // Hitung frekuensi Sub-Item (Col B) untuk dropdown & sorting dominan
-    const subCounts = {};
-    (items || []).forEach(f => {
-      const s = String(f.sub || 'LAINNYA').trim().toUpperCase();
-      subCounts[s] = (subCounts[s] || 0) + 1;
-    });
-    const sortedSubs = Object.entries(subCounts).sort((a, b) => b[1] - a[1]);
-
-    let selectedSubFilter = 'ALL';
-
-    const ov = document.createElement('div');
-    ov.id = 'md';
-    document.body.style.overflow = 'hidden';
-    const closeDrill = () => {
-      document.body.style.overflow = '';
-      ov.remove();
-    };
-
-    ov.innerHTML = `
-      <div class="sheet drill-sheet" style="max-width:780px;display:flex;flex-direction:column;overflow:hidden;padding:0">
-        <div class="drill-head" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-            <div style="min-width:0">
-              <h3 style="margin:0">${esc(title)}</h3>
-              <small id="drillSubTxt" style="color:var(--muted)">${esc(subtitle || `Menampilkan ${items.length} temuan (ketuk item OPEN untuk tindak lanjut)`)}</small>
-            </div>
-            <button type="button" class="s" id="closeDrillTop" style="padding:6px 12px;flex-shrink:0">Tutup</button>
-          </div>
-          ${enableSubFilter && sortedSubs.length > 0 ? `
-            <select id="drillSubSelect" style="margin:0;height:36px;font-size:12px;font-weight:600">
-              <option value="ALL">SEMUA SUB-ITEM (${items.length})</option>
-              ${sortedSubs.map(([s, cnt]) => `<option value="${esc(s)}">${esc(s)} (${cnt})</option>`).join('')}
-            </select>
-          ` : ''}
-        </div>
-
-        <div class="drill-body" id="drillBodyList" style="overflow-y:auto;background:var(--bg)"></div>
-      </div>`;
-    document.body.append(ov);
-
-    const renderDrillItems = () => {
-      let displayItems = [...items];
-      if (enableSubFilter && selectedSubFilter !== 'ALL') {
-        displayItems = displayItems.filter(f => String(f.sub || 'LAINNYA').trim().toUpperCase() === selectedSubFilter);
-      }
-      if (sortByDominant) {
-        displayItems.sort((a, b) => {
-          const sa = String(a.sub || 'LAINNYA').trim().toUpperCase();
-          const sb = String(b.sub || 'LAINNYA').trim().toUpperCase();
-          const diff = (subCounts[sb] || 0) - (subCounts[sa] || 0);
-          if (diff !== 0) return diff;
-          return sa.localeCompare(sb);
-        });
-      }
-
-      $('#drillSubTxt').textContent = subtitle || `Menampilkan ${displayItems.length} temuan${sortByDominant ? ' (diurutkan dari Sub-Item paling dominan)' : ''} (ketuk item OPEN untuk tindak lanjut)`;
-      const bodyEl = $('#drillBodyList');
-      bodyEl.innerHTML = !displayItems.length
-        ? '<div class="card">Tidak ada data temuan pada pilihan ini.</div>'
-        : displayItems.map(f => renderFindingCardHtml(f, {
-            today,
-            repInfo,
-            canRespond,
-            canInteractOpen,
-            allowCheckbox: false
-          })).join('');
-
-      bodyEl.querySelectorAll('.btn-edit-finding').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const target = state.findings.find(x => x.id === btn.dataset.editId);
-          if (target) openEditFindingModal(target, () => {
-            closeDrill();
-            renderDash();
-          });
-        };
-      });
-
-      bodyEl.querySelectorAll('[data-open-id]').forEach(el => {
-        const id = el.dataset.openId;
-        if (!id) return;
-        el.onclick = e => {
-          if (e.target.closest('a, input, button')) return;
-          openFeedbackModal([id], () => {
-            closeDrill();
-            renderDash();
-          });
-        };
-      });
-    };
-
-    renderDrillItems();
-    const selEl = ov.querySelector('#drillSubSelect');
-    if (selEl) {
-      selEl.onchange = e => {
-        selectedSubFilter = e.target.value;
-        renderDrillItems();
-      };
+      return;
     }
-    $('#closeDrillTop').onclick = closeDrill;
-    ov.onclick = e => { if (e.target === ov) closeDrill(); };
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc);
   };
+  $('#sc').onclick=()=>scan(async c=>{
+    const code=c.toUpperCase();
+    if(parts.some(p=>p.bc===code))detail(code);
+    else if(isPic && await askConfirm({
+      title:'Barcode Belum Terdaftar',
+      msg:'Barcode '+code+' belum ditemukan di database. Lanjutkan ke form Input Data sekarang?',
+      okText:'Input Sekarang',
+      cancelText:'Cari Saja'
+    })){go('in');$('#f_bc').value=code}
+    else{
+      if(!isPic)toast('Barcode '+code+' belum terdaftar di database.');
+      $('#q').value=code;curPage=1;draw();
+    }
+  });
+}
 
+function formatTrackStatus(st){
+  if(st==='Serviceable')return 'Serviceable';
+  if(st==='Unserviceable')return 'Un-Serviceable';
+  if(isScrapSt(st))return 'Scrap/Condemned';
+  return st || '-';
+}
 
-  const allUnits = Array.from(new Set([
-    ...(state.uics || []),
-    ...(state.findings || []).map(x => String(x.uic || '').trim().toUpperCase()).filter(Boolean)
-  ])).sort();
+function buildCheckOutCategoryOptions(selectedVal=''){
+  const sel=String(selectedVal||'').trim().toUpperCase();
+  const list=Array.from(new Set(coReasons.map(x=>String(x||'').trim().toUpperCase()).filter(Boolean)));
+  if(sel && !list.includes(sel))list.unshift(sel);
+  return '<option value="">-- Pilih Kategori Check-Out --</option>'
+    +list.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+}
 
-  const allKats = Array.from(new Set([
-    ...Object.keys(state.katMap || {}),
-    ...(state.findings || []).map(x => String(x.kat || '').trim().toUpperCase()).filter(Boolean)
-  ])).sort();
+function ensureCoReasonsLoaded(selectEl){
+  api('co_reasons').then(list=>{
+    if(Array.isArray(list)){
+      coReasons=list;
+      saveLocalCache();
+      if(selectEl){
+        const cur=selectEl.value;
+        selectEl.innerHTML=buildCheckOutCategoryOptions(cur);
+        if(cur)selectEl.value=cur;
+      }
+    }
+  }).catch(()=>{});
+}
 
-  app.innerHTML = `
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div>
-          <h3 style="margin:0">Executive Dashboard e-Surveillance TB</h3>
-          <small style="color:var(--muted)">Klik KPI, Bar Open/Closed, Top 3, atau sel tabel Unit untuk melihat detail temuan</small>
+function triggerCheckInOutAction(bc, currentChk, afterSuccess, forcedAction){
+  const isCheckedOut = currentChk==='CHECK-OUT';
+  const nextAction = forcedAction || (isCheckedOut ? 'CHECK-IN' : 'CHECK-OUT');
+  const isInstall = nextAction==='INSTALLED';
+  const isCheckOut = nextAction==='CHECK-OUT';
+  const actionLabel = isInstall ? 'Declare as Installed' : (nextAction==='CHECK-IN' ? 'Check-In' : 'Check-Out');
+
+  if(!isCheckOut){
+    askPrompt({
+      title: actionLabel + ' (' + bc + ')',
+      msg: isInstall
+        ? 'Konfirmasi bahwa part ini telah terpasang (INSTALLED) pada pesawat. Item akan hilang dari daftar Check-Out & Check-In.'
+        : 'Konfirmasi pengembalian (Check-In) part ini ke penyimpanan.',
+      label: 'Reason ' + actionLabel,
+      placeholder: isInstall
+        ? 'Contoh: INSTALLED ON PK-GIE / WO 80012345'
+        : 'Contoh: SELESAI PENGERJAAN / DIKEMBALIKAN KE RACK',
+      okText: 'Simpan ' + actionLabel
+    }).then(reason=>{
+      if(!reason)return;
+      run(async()=>{
+        await api('checkinout',{bc,action:nextAction,reason});
+        await load();
+        toast('Status ' + (isInstall?'INSTALLED':actionLabel) + ' berhasil disimpan');
+        if(typeof afterSuccess==='function')afterSuccess();
+      });
+    });
+    return;
+  }
+
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0;font-size:15.5px">Check-Out (${esc(bc)})</h3>
+        <button type="button" class="s" id="coSingleClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12.5px;color:#475569;margin:0 0 12px;line-height:1.5">
+        Pilih kategori tujuan Check-Out terlebih dahulu sebelum mengisi Reason Check-Out.
+      </p>
+      <label>Kategori Check-Out <span style="color:var(--red)">*</span>
+        <select id="coSingleCat">${buildCheckOutCategoryOptions('')}</select>
+      </label>
+      <label>Reason Check-Out <span style="color:var(--red)">*</span>
+        <textarea id="coSingleReason" rows="3" placeholder="Contoh: DIPINJAM UNTUK PENGERJAAN DI HANGAR 1"></textarea>
+      </label>
+      <div class="row" style="margin:14px 0 0">
+        <button type="button" class="s" id="coSingleCancel" style="flex:1">Batal</button>
+        <button type="button" class="p" id="coSingleSave" style="flex:1;padding:10px 14px">Simpan Check-Out</button>
+      </div>
+    </div>`;
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
+  ensureCoReasonsLoaded($('#coSingleCat'));
+  $('#coSingleClose').onclick=closeSub;
+  $('#coSingleCancel').onclick=closeSub;
+  $('#coSingleSave').onclick=()=>{
+    const category=$('#coSingleCat').value.trim();
+    const reason=$('#coSingleReason').value.trim();
+    if(!category){
+      $('#coSingleCat').focus();
+      toast('Kategori Check-Out wajib dipilih terlebih dahulu');
+      return;
+    }
+    if(!reason){
+      $('#coSingleReason').focus();
+      toast('Reason Check-Out wajib diisi');
+      return;
+    }
+    run(async()=>{
+      await api('checkinout',{bc,action:'CHECK-OUT',category,reason});
+      await load();
+      closeSub();
+      toast('Status Check-Out berhasil disimpan');
+      if(typeof afterSuccess==='function')afterSuccess();
+    });
+  };
+  requestAnimationFrame(()=>$('#coSingleCat').focus());
+}
+
+function triggerScrapCondemnedAction(bc, afterSuccess){
+  const oldSub=$('#subMd');
+  if(oldSub)oldSub.remove();
+
+  let scPhotoData='';
+  const overlay=document.createElement('div');
+  overlay.id='subMd';
+  overlay.innerHTML=`
+    <div class="sub-box" role="dialog" aria-modal="true" style="max-width:440px;max-height:90vh;overflow-y:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0;font-size:15.5px;color:var(--red-text)">Scrap/Condemned (${esc(bc)})</h3>
+        <button type="button" class="s" id="scActClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+      </div>
+      <p style="font-size:12px;color:#7f1d1d;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px;margin:0 0 12px;line-height:1.45">
+        Status <b>Scrap/Condemned</b> bersifat permanen atas persetujuan Customer. Lengkapi seluruh bukti dan catatan di bawah ini.
+      </p>
+      <div style="margin-bottom:12px">
+        <div style="font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px">
+          Foto Tag (Take / Upload) <span style="color:var(--red)">*</span>
         </div>
-        <div class="row" style="margin:0">
-          ${me && me.r === 'admin' ? `<button type="button" class="btn-sq ppt" id="dashPpt" title="Generate Executive Summary PPT (AI)">${ICO.ppt}</button>` : ''}
-          <button type="button" class="btn-sq xlsx" id="dashXlsx" title="Export Excel">${ICO.excel}</button>
-          <button type="button" class="btn-sq pdf" id="dashPdf" title="Export PDF">${ICO.pdf}</button>
-        </div>
-
+        <input type="file" id="inpScActCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="inpScActGal" accept="image/*" hidden>
+        <div class="photo-box" id="scActPhotoBox" style="padding:10px"></div>
       </div>
-
-      <div class="dash-filter-bar">
-        <select id="dPeriod" aria-label="Filter Periode">
-          <option value="all" selected>PERIODE: SEMUA DATA</option>
-          <option value="week">WEEK (MINGGU INI)</option>
-          <option value="month">MONTH (BULAN INI)</option>
-          <option value="weekly">WEEKLY (TREN MINGGUAN ${curYear})</option>
-          <option value="monthly">MONTHLY (TREN BULANAN ${curYear})</option>
-        </select>
-
-        <select id="dUnitFilter" aria-label="Filter Unit UIC">
-          <option value="ALL" selected>UNIT (UIC): SEMUA UNIT</option>
-          ${allUnits.map(u => `<option value="${esc(u)}">UNIT: ${esc(u)}</option>`).join('')}
-        </select>
-      </div>
-    </div>
-
-    <div class="kpi-grid" id="dashKpis"></div>
-
-    <div class="card">
-      <h4><span id="lblTrendTitle">Tren Temuan Baru vs Penyelesaian</span><small id="lblDailySummary" style="color:var(--muted)"></small></h4>
-      <div style="height:240px"><canvas id="chDaily"></canvas></div>
-    </div>
-
-    <div class="card">
-      <h4><span>Temuan per Kategori (Open vs Closed)</span><small style="color:var(--muted)">Klik bar untuk filter detail &amp; lihat data</small></h4>
-      <div id="katChartWrap" style="height:220px"><canvas id="chKat"></canvas></div>
-    </div>
-
-    <div class="chart-grid">
-      <div class="card"><h4>Status Temuan</h4><div style="height:230px"><canvas id="chStatus"></canvas></div></div>
-      <div class="card"><h4>Temuan per Area (Open vs Closed)</h4><div style="height:230px"><canvas id="chArea"></canvas></div></div>
-      <div class="card"><h4>Item Finding (Open vs Closed)</h4><div style="height:230px"><canvas id="chItem"></canvas></div></div>
-      <div class="card"><h4>Distribusi per UIC / Unit (Open vs Closed)</h4><div style="height:240px"><canvas id="chUic"></canvas></div></div>
-    </div>
-
-    <div class="card">
-      <h4>
-        <span>Matriks Performa &amp; Repetitive per Unit (UIC)</span>
-        <small style="color:var(--muted)">Repetitive = &gt;3x dalam 9 hari aktif (auto-reset setelah 9 hari) &bull; Klik angka untuk detail</small>
-      </h4>
-      <div id="unitMatrixWrap"></div>
-    </div>
-
-    <div class="card">
-      <h4>
-        <span id="lblSubChartTitle">Detail Checklist (Open vs Closed)</span>
-        <select id="dKatDetail" style="width:auto;min-width:190px;max-width:280px;margin:0;padding:4px 26px 4px 10px;font-size:11.5px;height:30px">
-          <option value="ALL">SEMUA KATEGORI</option>
-          ${allKats.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}
-        </select>
-      </h4>
-      <div id="subChartWrap" style="height:320px"><canvas id="chSub"></canvas></div>
-    </div>
-
-    <div class="chart-grid">
-
-      <div class="card">
-        <h4>
-          <span>Surveillance Inspector</span>
-          <button type="button" class="s" id="btnToggleInsp" style="padding:3px 10px;font-size:11px">Lihat Semua</button>
-        </h4>
-        <div id="rankInspector" class="rank-list"></div>
-      </div>
-      <div class="card">
-        <h4>
-          <span>Action Responder</span>
-          <button type="button" class="s" id="btnToggleResp" style="padding:3px 10px;font-size:11px">Lihat Semua</button>
-        </h4>
-        <div id="rankResponder" class="rank-list"></div>
+      <label>Authorized by (Nama Customer) <span style="color:var(--red)">*</span>
+        <input id="scActBy" type="text" placeholder="Contoh: MR. JOHN DOE (KLM REP)">
+      </label>
+      <label>Tanggal Approval Scrap <span style="color:var(--red)">*</span>
+        <input id="scActDate" type="date">
+      </label>
+      <label>Catatan / Reason <span style="color:var(--red)">*</span>
+        <textarea id="scActReason" rows="3" placeholder="Wajib diisi: alasan scrap/condemned sesuai instruksi customer"></textarea>
+      </label>
+      <div class="row" style="margin:14px 0 0">
+        <button type="button" class="s" id="scActCancel" style="flex:1">Batal</button>
+        <button type="button" class="d" id="scActSave" style="flex:1;padding:10px 14px;font-weight:700">
+          ${ICO.trash}<span>Simpan Scrap/Condemned</span>
+        </button>
       </div>
     </div>`;
 
-  const renderDash = () => {
-    const repInfo = computeRepetitiveAnalysis(state.findings);
+  const closeSub=()=>overlay.remove();
+  overlay.onclick=e=>{if(e.target===overlay)closeSub()};
+  document.body.append(overlay);
 
-    const rows = state.findings.filter(f => {
-      const sIso = parseIsoDate(f.sdate);
-      if (selectedUnit !== 'ALL' && String(f.uic || '').toUpperCase() !== selectedUnit) return false;
-      if (periodMode === 'week' && !(sIso >= wkStart && sIso <= wkEnd)) return false;
-      if (periodMode === 'month' && !sIso.startsWith(curMonth)) return false;
-      if ((periodMode === 'weekly' || periodMode === 'monthly') && !sIso.startsWith(curYear)) return false;
-      return true;
+  const renderScActPhoto=(highlightMissing=false)=>{
+    const box=$('#scActPhotoBox');
+    if(!box)return;
+    box.classList.toggle('missing', Boolean(highlightMissing && !scPhotoData));
+    if(scPhotoData){
+      box.innerHTML=`
+        <div class="photo-preview" style="margin-bottom:8px">
+          <img src="${esc(scPhotoData)}" alt="Preview Foto Tag Scrap">
+        </div>
+        <div class="photo-actions">
+          <button type="button" class="s" id="btnScActCam" style="padding:7px 10px;font-size:12px">${ICO.camera}<span>Foto Ulang</span></button>
+          <button type="button" class="d" id="btnScActDel" style="padding:7px 10px;font-size:12px">${ICO.trash}<span>Hapus Foto</span></button>
+        </div>`;
+      $('#btnScActCam').onclick=()=>$('#inpScActCam').click();
+      $('#btnScActDel').onclick=()=>{scPhotoData='';renderScActPhoto(true)};
+    }else{
+      box.innerHTML=`
+        <div class="photo-actions">
+          <button type="button" class="s" id="btnScActCam" style="padding:8px 10px;font-size:12px">${ICO.camera}<span>Ambil Foto</span></button>
+          <button type="button" class="s" id="btnScActGal" style="padding:8px 10px;font-size:12px">${ICO.gallery}<span>Upload Galeri</span></button>
+        </div>
+        <div class="photo-hint" style="margin-top:6px">Wajib mengambil foto tag atau mengunggah evidence persetujuan scrap.</div>`;
+      $('#btnScActCam').onclick=()=>$('#inpScActCam').click();
+      $('#btnScActGal').onclick=()=>$('#inpScActGal').click();
+    }
+  };
+  renderScActPhoto(false);
+
+  const handleScFile=async e=>{
+    const file=e.target.files && e.target.files[0];
+    if(!file)return;
+    try{
+      scPhotoData=await compressImage(file,1400,0.82);
+      renderScActPhoto(false);
+      toast('Foto tag scrap siap disimpan');
+    }catch(err){
+      toast(err.message,'error');
+    }finally{
+      e.target.value='';
+    }
+  };
+  $('#inpScActCam').onchange=handleScFile;
+  $('#inpScActGal').onchange=handleScFile;
+  $('#scActClose').onclick=closeSub;
+  $('#scActCancel').onclick=closeSub;
+
+  $('#scActSave').onclick=()=>{
+    const scby=$('#scActBy').value.trim();
+    const scdate=$('#scActDate').value.trim();
+    const reason=$('#scActReason').value.trim();
+    if(!scPhotoData){
+      renderScActPhoto(true);
+      $('#scActPhotoBox').scrollIntoView({behavior:'smooth',block:'center'});
+      toast('Foto Tag wajib diambil atau diupload terlebih dahulu');
+      return;
+    }
+    if(!scby){
+      $('#scActBy').focus();
+      toast('Authorized by (Nama Customer) wajib diisi');
+      return;
+    }
+    if(!scdate){
+      $('#scActDate').focus();
+      toast('Tanggal Approval Scrap wajib diisi');
+      return;
+    }
+    if(!reason){
+      $('#scActReason').focus();
+      toast('Catatan / Reason wajib diisi');
+      return;
+    }
+    run(async()=>{
+      await api('scrap_part',{bc,scphoto:scPhotoData,scby,scdate,reason});
+      await load();
+      closeSub();
+      toast('Part '+bc+' berhasil ditetapkan sebagai Scrap/Condemned');
+      if(typeof afterSuccess==='function')afterSuccess();
     });
-    lastFilteredRows = rows;
+  };
+  requestAnimationFrame(()=>$('#scActBy').focus());
+}
 
-    const total = rows.length;
-    const closedList = rows.filter(x => x.status === 'CLOSED');
-    const openList = rows.filter(x => x.status !== 'CLOSED');
-    const overdueList = rows.filter(x => {
-      const dIso = parseIsoDate(x.ddate);
-      return x.status === 'OPEN' && dIso && dIso < today;
+function renderTimelineHtml(tl){
+  return tl.map(t=>`<div><b>${esc(t.loc)||'-'}</b> (${esc(formatTrackStatus(t.st))})<small>${esc(fmtDateEn(t.ts,true))} oleh ${esc(t.by)}${t.note?' | '+esc(t.note):''}</small></div>`).join('')||'<small>Belum ada riwayat</small>';
+}
+function detail(bc, cioModeOnly=false){
+  const cachedPart=parts.find(item=>item.bc===bc);
+  if(!cachedPart){
+    run(async()=>{
+      const {p}=await api('get',{bc});
+      parts.unshift(p);
+      detail(bc,cioModeOnly);
     });
-    const repList = rows.filter(x => Boolean(repInfo.byId[x.id]));
-    const rate = total ? Math.round((closedList.length / total) * 100) : 0;
+    return;
+  }
 
-    $('#dashKpis').innerHTML = `
-      <div class="kpi-card kpi-click" data-kpi="all"><small>Total Findings</small><div class="kpi-val">${total}</div><div class="kpi-sub">Klik untuk detail</div></div>
-      <div class="kpi-card kpi-click" data-kpi="open" style="border-top-color:var(--red)"><small>Status Open</small><div class="kpi-val" style="color:var(--red)">${openList.length}</div><div class="kpi-sub">Klik untuk detail</div></div>
-      <div class="kpi-card kpi-click" data-kpi="closed" style="border-top-color:var(--green)"><small>Status Closed</small><div class="kpi-val" style="color:var(--green)">${closedList.length}</div><div class="kpi-sub">Klik untuk detail</div></div>
-      <div class="kpi-card kpi-click" data-kpi="overdue" style="border-top-color:#b91c1c"><small>Overdue (Lewat Due)</small><div class="kpi-val" style="color:#b91c1c">${overdueList.length}</div><div class="kpi-sub">Melewati batas H+1</div></div>
-      <div class="kpi-card kpi-click" data-kpi="rep" style="border-top-color:#7c3aed"><small>Repetitive (&gt;3x / 9 Hr)</small><div class="kpi-val" style="color:#7c3aed">${repList.length}</div><div class="kpi-sub">Aktif 9 hari berjalan</div></div>
-      <div class="kpi-card kpi-click" data-kpi="closed" style="border-top-color:var(--blue)"><small>Closure Rate</small><div class="kpi-val" style="color:var(--blue)">${rate}%</div><div class="kpi-sub">${closedList.length} dari ${total} selesai</div></div>
-    `;
+  const p=cachedPart;
+  const isPic=canWrite();
+  const isCheckedOut=p.chk==='CHECK-OUT';
+  const isInstalled=p.chk==='INSTALLED';
+  const isScrap=isScrapSt(p.status);
+  const wasUnserv=isUnservSt(p.status);
+  const nextCioLabel=isCheckedOut?'Check-In':'Check-Out';
+  const toThumb=url=>(url && url.includes('lh3.googleusercontent.com/d/') && !url.includes('=')) ? url+'=w800' : url;
+  const thumbPhoto=toThumb(p.photo);
+  const thumbScPhoto=toThumb(p.scphoto);
 
-    $('#dashKpis').querySelectorAll('.kpi-click').forEach(card => {
-      card.onclick = () => {
-        const k = card.dataset.kpi;
-        if (k === 'open') openDrillModal('Detail Findings - STATUS OPEN', openList);
-        else if (k === 'closed') openDrillModal('Detail Findings - STATUS CLOSED', closedList);
-        else if (k === 'overdue') openDrillModal('Detail Findings - OVERDUE', overdueList);
-        else if (k === 'rep') openDrillModal('Detail Findings - REPETITIVE (>3x dalam 9 Hari Aktif)', repList);
-        else openDrillModal('Detail Semua Findings Terfilter', rows);
+  modal(`
+    <h3>${esc(p.bc)}</h3>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+      <span class="badge ${getStatusBadgeCls(p.status)}">${getStatusLabel(p.status)}</span>
+      ${p.chk?`<span class="badge ${isCheckedOut?'chk-out':(isInstalled?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:'<span class="badge del">BELUM CHECK-IN/OUT</span>'}
+      ${!isPic?'<span class="badge del">VIEW ONLY</span>':''}
+    </div>
+    ${p.photo?`<div class="detail-photo" id="zoomPhoto"><img src="${esc(thumbPhoto)}" loading="lazy" alt="Foto Part ${esc(p.bc)}"></div>`:''}
+
+    ${isScrap ? `
+      <div style="background:#fef2f2;border:1px solid #fca5a5;border-left:4px solid var(--red);border-radius:10px;padding:11px 12px;margin:12px 0">
+        <div style="font-size:11.5px;font-weight:700;color:var(--red-text);text-transform:uppercase;margin-bottom:6px">Status Final: SCRAP / CONDEMNED</div>
+        <dl style="margin:0;background:#fff">
+          <dt>Authorized By (Customer)</dt><dd>${esc(p.scby)||'-'}</dd>
+          <dt>Tanggal Approval Scrap</dt><dd>${esc(fmtDateEn(p.scdate))||'-'}</dd>
+          ${p.scref?`<dt>Catatan / Reason</dt><dd>${esc(p.scref)}</dd>`:''}
+        </dl>
+        ${p.scphoto ? `
+          <div style="margin-top:10px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:5px">Evidence Foto Tag Scrap:</div>
+            <div class="detail-photo" id="zoomScPhoto" style="margin:0"><img src="${esc(thumbScPhoto)}" loading="lazy" alt="Foto Tag Scrap ${esc(p.bc)}"></div>
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
+
+    ${!isPic ? `
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:12px;color:var(--muted)">
+        Lokasi Saat Ini: <b style="color:var(--navy)">${esc(p.loc)||'-'}</b> &bull; Status Check-In/Out: <b style="color:var(--navy)">${esc(p.chk||'AVAIL')}</b>
+      </div>
+    ` : (cioModeOnly ? `
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin:12px 0">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+          Status Check-In/Out Saat Ini: <b style="color:var(--navy)">${esc(p.chk||'BELUM PERNAH CHECK-IN/OUT')}</b>
+        </div>
+        ${(isInstalled || isScrap) ? '' : (isCheckedOut ? `
+          <div class="row" style="margin-bottom:0">
+            <button type="button" class="ex" id="btnCioAction" style="flex:1">
+              ${ICO.chkIn}<span>Check-In</span>
+            </button>
+            <button type="button" class="p" id="btnInstAction" style="flex:1;padding:10px 14px">
+              ${ICO.check}<span>Declare as Installed</span>
+            </button>
+          </div>
+        ` : `
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="p" id="btnCioAction" style="width:100%">
+              ${ICO.chkOut}<span>${nextCioLabel} Part Ini</span>
+            </button>
+            <button type="button" class="d" id="btnScrapPartAction" style="width:100%;padding:10px 14px;font-weight:700">
+              ${ICO.trash}<span>Scrap/Condemned Part Ini</span>
+            </button>
+          </div>
+        `)}
+      </div>
+    ` : `
+      ${isInstalled ? `
+        <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px;margin:12px 0">
+          <div style="font-size:12px;color:#3730a3;margin-bottom:8px">
+            Part ini berstatus <b>INSTALLED</b>. Jika terjadi kesalahan input, kembalikan ke <b>CHECK-IN</b> agar muncul kembali di menu Check-Out.
+          </div>
+          <button type="button" class="ex" id="btnRevertInst" style="width:100%">
+            ${ICO.chkIn}<span>Kembalikan ke Check-In</span>
+          </button>
+        </div>
+      ` : ''}
+      ${isScrap ? '' : `
+        <h4 style="margin-top:12px">Update lokasi / status</h4>
+        <label>Lokasi saat ini<div class="row" style="margin-bottom:0"><select id=ul>${buildLocationOptions(p.loc)}</select><button type="button" class="s" id="ul_add" title="Tambah Lokasi Baru" aria-label="Tambah Lokasi Baru" style="padding:0 13px">${ICO.plusSm}</button></div></label>
+        <label>Status
+          <select id=us>
+            <option value="Unserviceable" ${wasUnserv?'selected':''}>Unserviceable</option>
+            <option value="Serviceable" ${isServSt(p.status)?'selected':''}>Serviceable</option>
+          </select>
+        </label>
+        <div id="certBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px" hidden>
+          <h4 style="margin-bottom:10px"><span>Pengesahan (Wajib untuk Serviceable)</span><span class="req-badge">Wajib</span></h4>
+          <label>Removed/Inspected by (10) <span style="color:var(--red)">*</span><input id="u_rby" type="text" value="${esc(p.rby||'')}"></label>
+          <label>Date (11) <span style="color:var(--red)">*</span><input id="u_rdate" type="date" value="${esc(toIsoInputDate(p.rdate))}"></label>
+          <label>Declared Serviceable by (12) <span style="color:var(--red)">*</span><input id="u_dby" type="text" value="${esc(p.dby||'')}"></label>
+          <label style="margin-bottom:0">Date (13) <span style="color:var(--red)">*</span><input id="u_ddate" type="date" value="${esc(toIsoInputDate(p.ddate))}"></label>
+        </div>
+        <label id="unLbl">Catatan <input id=un placeholder="Catatan pergerakan (opsional)"></label>
+        <button class=p id=ub>Simpan update</button>
+      `}
+    `)}
+
+    <h4 style="margin-top:14px">Riwayat pergerakan</h4>
+    <div class=tl id="tlBox"><small style="color:var(--muted)">Memuat riwayat pergerakan...</small></div>
+    <h4>Data part</h4>
+    ${S.map(([,fs])=>fs.filter(([k])=>p[k]&&k!=='status'&&k!=='loc')).filter(a=>a.length).map(fs=>`<dl>${fs.map(([k,l])=>`<dt>${l}</dt><dd>${esc((k==='rdate'||k==='ddate')?fmtDateEn(p[k]):p[k])}</dd>`).join('')}</dl>`).join('')}
+    <small>Dibuat ${esc(p.cby)} ${esc(fmtDateEn(p.cat,true))}; diubah ${esc(p.uby)} ${esc(fmtDateEn(p.uat,true))}</small>
+
+    ${(!isPic || cioModeOnly) ? '' : `
+      <div class=row style="margin-top:12px">
+        ${isScrap ? '' : `<button class=s id=ed type=button style="flex:1">${ICO.edit}<span>Edit</span></button>`}
+        <button class=d id=dl type=button style="flex:1">${ICO.trash}<span>Hapus</span></button>
+      </div>
+    `}`);
+  api('get_tracks',{bc}).then(res=>{
+    const box=$('#tlBox');
+    if(box)box.innerHTML=renderTimelineHtml(res.tl||[]);
+  }).catch(err=>{
+    const box=$('#tlBox');
+    if(box)box.innerHTML=`<small style="color:var(--red-text)">Gagal memuat riwayat: ${esc(err.message)}</small>`;
+  });
+
+  if($('#zoomPhoto'))$('#zoomPhoto').onclick=()=>window.open(p.photo,'_blank');
+  if($('#zoomScPhoto'))$('#zoomScPhoto').onclick=()=>window.open(p.scphoto,'_blank');
+
+  const onCioDone=()=>{
+    closeM();
+    if(view==='list'){detail(bc,false);listView();}
+    else if(view==='co')checkOutView();
+    else if(view==='ci')checkInView();
+    else if(view==='sum')sumView();
+    else detail(bc, cioModeOnly);
+  };
+  if($('#btnCioAction')){
+    $('#btnCioAction').onclick=()=>triggerCheckInOutAction(bc, p.chk, onCioDone);
+  }
+  if($('#btnScrapPartAction')){
+    $('#btnScrapPartAction').onclick=()=>triggerScrapCondemnedAction(bc, onCioDone);
+  }
+  if($('#btnInstAction')){
+    $('#btnInstAction').onclick=()=>triggerCheckInOutAction(bc, p.chk, onCioDone, 'INSTALLED');
+  }
+  if($('#btnRevertInst')){
+    $('#btnRevertInst').onclick=()=>triggerCheckInOutAction(bc, p.chk, onCioDone, 'CHECK-IN');
+  }
+
+  if(isPic && !cioModeOnly){
+    if(!isScrap){
+      $('#ul_add').onclick=()=>promptAddLocation($('#ul'));
+      const toggleStatusBoxes=()=>{
+        const selVal=$('#us').value;
+        const needCert=wasUnserv && selVal==='Serviceable';
+        $('#certBox').hidden=!needCert;
       };
-    });
+      toggleStatusBoxes();
+      $('#us').onchange=toggleStatusBoxes;
 
-    // Trend Chart Buckets
-    const bucketMap = {};
-    let orderedKeys = [];
-    let chartLabels = [];
-    let unitName = 'hari';
+      $('#ub').onclick=()=>run(async()=>{
+        const newLoc=$('#ul').value.trim();
+        if(!newLoc)throw new Error('Lokasi saat ini wajib dipilih');
+        const newSt=$('#us').value;
+        let cert=null;
 
-    if (periodMode === 'monthly') {
-      $('#lblTrendTitle').textContent = `Tren Bulanan Tahun ${curYear} (Month-to-Month)`;
-      unitName = 'bulan';
-      orderedKeys = [...EN_MONTHS];
-      orderedKeys.forEach(k => bucketMap[k] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] });
-      rows.forEach(x => {
-        const sIso = parseIsoDate(x.sdate);
-        if (sIso.startsWith(curYear)) {
-          const mKey = EN_MONTHS[Number(sIso.slice(5, 7)) - 1];
-          if (bucketMap[mKey]) { bucketMap[mKey].inCnt += 1; bucketMap[mKey].inRows.push(x); }
-        }
-        if (x.status === 'CLOSED' && x.fbat) {
-          const cIso = parseIsoDate(x.fbat);
-          if (cIso.startsWith(curYear)) {
-            const mKey = EN_MONTHS[Number(cIso.slice(5, 7)) - 1];
-            if (bucketMap[mKey]) { bucketMap[mKey].outCnt += 1; bucketMap[mKey].outRows.push(x); }
+        if(wasUnserv && newSt==='Serviceable'){
+          const certFields=[
+            ['rby','Removed/Inspected by (10)'],
+            ['rdate','Date (11)'],
+            ['dby','Declared Serviceable by (12)'],
+            ['ddate','Date (13)']
+          ];
+          cert={};
+          for(const [k,lbl] of certFields){
+            const el=$('#u_'+k);
+            if(!el || !String(el.value||'').trim()){
+              if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}
+              throw new Error(lbl+' wajib diisi saat mengubah status menjadi Serviceable');
+            }
+            cert[k]=el.value.trim();
           }
         }
+
+        await api('track',{bc,loc:newLoc,st:newSt,note:$('#un').value,cert});
+        await load();
+        toast('Update tersimpan');
+        closeM();
+        detail(bc,false);
+        if(view==='list')listView();
+        else if(view==='sum')sumView();
       });
-      chartLabels = orderedKeys;
-    } else if (periodMode === 'weekly') {
-      $('#lblTrendTitle').textContent = `Tren Mingguan Tahun ${curYear} (Week-to-Week)`;
-      unitName = 'minggu';
-      rows.forEach(x => {
-        const sIso = parseIsoDate(x.sdate);
-        if (sIso.startsWith(curYear)) {
-          const wk = getIsoWeekLabel(sIso);
-          if (!bucketMap[wk]) bucketMap[wk] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-          bucketMap[wk].inCnt += 1; bucketMap[wk].inRows.push(x);
-        }
-        if (x.status === 'CLOSED' && x.fbat) {
-          const cIso = parseIsoDate(x.fbat);
-          if (cIso.startsWith(curYear)) {
-            const wk = getIsoWeekLabel(cIso);
-            if (!bucketMap[wk]) bucketMap[wk] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-            bucketMap[wk].outCnt += 1; bucketMap[wk].outRows.push(x);
-          }
-        }
-      });
-      orderedKeys = Object.keys(bucketMap).sort();
-      chartLabels = orderedKeys;
-    } else if (periodMode === 'week') {
-      $('#lblTrendTitle').textContent = `Tren Minggu Ini (${fmtDateEn(wkStart)} - ${fmtDateEn(wkEnd)})`;
-      unitName = 'hari';
-      const [y, m, d] = wkStart.split('-').map(Number);
-      for (let i = 0; i < 7; i++) {
-        const dt = new Date(Date.UTC(y, m - 1, d + i));
-        const iso = dt.toISOString().slice(0, 10);
-        const lbl = `${DAY_NAMES[dt.getUTCDay()]} (${fmtDateEn(iso).slice(0, 6)})`;
-        orderedKeys.push(lbl);
-        bucketMap[lbl] = { iso, inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-      }
-      rows.forEach(x => {
-        const sIso = parseIsoDate(x.sdate);
-        const foundIn = orderedKeys.find(k => bucketMap[k].iso === sIso);
-        if (foundIn) { bucketMap[foundIn].inCnt += 1; bucketMap[foundIn].inRows.push(x); }
-        if (x.status === 'CLOSED' && x.fbat) {
-          const cIso = parseIsoDate(x.fbat);
-          const foundOut = orderedKeys.find(k => bucketMap[k].iso === cIso);
-          if (foundOut) { bucketMap[foundOut].outCnt += 1; bucketMap[foundOut].outRows.push(x); }
-        }
-      });
-      chartLabels = orderedKeys;
-    } else if (periodMode === 'month') {
-      const mTitle = EN_MONTHS[Number(curMonth.slice(5, 7)) - 1] + ' ' + curYear;
-      $('#lblTrendTitle').textContent = `Tren Bulan Ini (${mTitle})`;
-      unitName = 'hari';
-      rows.forEach(x => {
-        const sIso = parseIsoDate(x.sdate);
-        if (sIso.startsWith(curMonth)) {
-          if (!bucketMap[sIso]) bucketMap[sIso] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-          bucketMap[sIso].inCnt += 1; bucketMap[sIso].inRows.push(x);
-        }
-        if (x.status === 'CLOSED' && x.fbat) {
-          const cIso = parseIsoDate(x.fbat);
-          if (cIso.startsWith(curMonth)) {
-            if (!bucketMap[cIso]) bucketMap[cIso] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-            bucketMap[cIso].outCnt += 1; bucketMap[cIso].outRows.push(x);
-          }
-        }
-      });
-      orderedKeys = Object.keys(bucketMap).sort();
-      chartLabels = orderedKeys.map(k => fmtDateEn(k));
-    } else {
-      $('#lblTrendTitle').textContent = 'Tren Temuan Baru vs Penyelesaian (Semua Data)';
-      unitName = 'hari';
-      rows.forEach(x => {
-        const inDay = parseIsoDate(x.sdate);
-        if (inDay) {
-          if (!bucketMap[inDay]) bucketMap[inDay] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-          bucketMap[inDay].inCnt += 1; bucketMap[inDay].inRows.push(x);
-        }
-        if (x.status === 'CLOSED' && x.fbat) {
-          const outDay = parseIsoDate(x.fbat);
-          if (outDay) {
-            if (!bucketMap[outDay]) bucketMap[outDay] = { inCnt: 0, outCnt: 0, inRows: [], outRows: [] };
-            bucketMap[outDay].outCnt += 1; bucketMap[outDay].outRows.push(x);
-          }
-        }
-      });
-      orderedKeys = Object.keys(bucketMap).sort();
-      chartLabels = orderedKeys.map(k => fmtDateEn(k));
+      $('#ed').onclick=()=>{closeM();go('in',p)};
     }
-
-    const activeBuckets = orderedKeys.filter(k => bucketMap[k].inCnt > 0 || bucketMap[k].outCnt > 0).length || 1;
-    const avgIn = total ? (total / activeBuckets).toFixed(1) : '0';
-    const avgOut = closedList.length ? (closedList.length / activeBuckets).toFixed(1) : '0';
-    $('#lblDailySummary').textContent = `Rata-rata: ${avgIn} temuan/${unitName} | ${avgOut} selesai/${unitName}`;
-
-        // Trend Bar Options (Proporsional, Tidak Ceking & Selaras Tema Navy-Teal)
-    drawChart('daily', '#chDaily', {
-      type: 'bar',
-      data: {
-        labels: chartLabels,
-        datasets: [
-          {
-            label: 'Temuan Masuk',
-            data: orderedKeys.map(k => bucketMap[k].inCnt),
-            backgroundColor: '#00529B',
-            borderRadius: 5,
-            categoryPercentage: 0.72,
-            barPercentage: 0.85,
-            maxBarThickness: 44
-          },
-          {
-            label: 'Temuan Closed',
-            data: orderedKeys.map(k => bucketMap[k].outCnt),
-            backgroundColor: '#0D9488',
-            borderRadius: 5,
-            categoryPercentage: 0.72,
-            barPercentage: 0.85,
-            maxBarThickness: 44
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        onHover: (evt, els) => {
-          if (evt.native && evt.native.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
-        },
-        onClick: (evt, els) => {
-          if (!els.length) return;
-          const idx = els[0].index;
-          const dsIdx = els[0].datasetIndex;
-          const b = bucketMap[orderedKeys[idx]];
-          if (!b) return;
-          openDrillModal(`${dsIdx === 0 ? 'Temuan Masuk' : 'Temuan Closed'} - ${chartLabels[idx]}`, dsIdx === 0 ? b.inRows : b.outRows);
-        },
-        layout: { padding: { top: 24 } },
-        scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#334155' } },
-          y: { display: false }
-        },
-        plugins: {
-          legend: {
-            display: true,
-            position: 'top',
-            align: 'end',
-            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, font: { size: 11.5, weight: '600' } }
-          },
-          datalabels: {
-            display: ctx => Number(ctx.dataset.data[ctx.dataIndex]) > 0,
-            anchor: 'end',
-            align: 'top',
-            offset: 2,
-            color: '#0F172A',
-            font: { weight: '800', size: 11 }
-          }
-        }
-      }
-    });
-
-
-    // Helper Stacked Bar Chart: Open vs Closed + Total Label
-    const groupOpenClosed = (list, key) => {
-      const m = {};
-      list.forEach(x => {
-        const k = String(x[key] || 'LAINNYA').trim().toUpperCase();
-        if (!m[k]) m[k] = { open: 0, closed: 0, total: 0, rows: [], openRows: [], closedRows: [] };
-        m[k].total++;
-        m[k].rows.push(x);
-        if (x.status === 'CLOSED') { m[k].closed++; m[k].closedRows.push(x); }
-        else { m[k].open++; m[k].openRows.push(x); }
+    $('#dl').onclick=async()=>{
+      const reason=await askPrompt({
+        title:'Hapus Data Part ('+bc+')',
+        msg:'Data part yang dihapus akan tercatat permanen pada Log Penghapusan Admin beserta riwayat pergerakannya.',
+        label:'Reason Deletion',
+        placeholder:'Contoh: DOUBLE INPUT / PART SCRAPPED / WRONG BARCODE',
+        okText:'Ya, Hapus Part',
+        danger:true
       });
-      return Object.fromEntries(Object.entries(m).sort((a, b) => b[1].total - a[1].total));
+      if(reason){
+        run(async()=>{
+          await api('del',{bc,reason});
+          await load();
+          closeM();
+          toast('Part berhasil dihapus');
+          go('list');
+        });
+      }
     };
+  }
+}
 
-    const buildStackedOpts = (horizontal, rawKeys, groupedObj, titlePrefix, extraClick = null) => ({
-      indexAxis: horizontal ? 'y' : 'x',
-      responsive: true,
-      maintainAspectRatio: false,
-      onHover: (evt, els) => {
-        if (evt.native && evt.native.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
-      },
-      onClick: (evt, els) => {
-        if (!els.length) return;
-        const idx = els[0].index;
-        const dsIdx = els[0].datasetIndex;
-        const rawKey = rawKeys[idx];
-        const grp = groupedObj[rawKey];
-        if (!grp) return;
-        if (typeof extraClick === 'function') extraClick(rawKey);
-        if (dsIdx === 0) openDrillModal(`${titlePrefix}: ${rawKey} (OPEN)`, grp.openRows);
-        else if (dsIdx === 1) openDrillModal(`${titlePrefix}: ${rawKey} (CLOSED)`, grp.closedRows);
-        else openDrillModal(`${titlePrefix}: ${rawKey} (SEMUA)`, grp.rows);
-      },
-      layout: { padding: horizontal ? { right: 56, left: 4 } : { top: 28 } },
-      scales: {
-        x: {
-          stacked: true,
-          display: !horizontal,
-          grid: { display: false },
-          border: { display: false },
-          ticks: { font: { size: 11, weight: '600', family: "'Inter', sans-serif" }, color: '#475569' }
-        },
-        y: {
-          stacked: true,
-          display: horizontal,
-          grid: { display: false },
-          border: { display: false },
-          ticks: {
-            autoSkip: false,
-            padding: 8,
-            font: { size: 11, weight: '600', family: "'Inter', sans-serif" },
-            color: '#334155'
-          }
-        }
-      },
-      plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          align: 'end',
-          labels: {
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 8,
-            boxHeight: 8,
-            padding: 14,
-            font: { size: 11.5, weight: '600', family: "'Inter', sans-serif" },
-            color: '#334155',
-            filter: item => item.text !== 'Total'
-          }
-        },
-        tooltip: {
-          backgroundColor: '#0F172A',
-          titleFont: { size: 12, weight: '700', family: "'Inter', sans-serif" },
-          bodyFont: { size: 11.5, family: "'Inter', sans-serif" },
-          padding: 10,
-          cornerRadius: 8,
-          callbacks: {
-            title: items => rawKeys[items[0].dataIndex] || '',
-            footer: items => {
-              const idx = items[0].dataIndex;
-              const grp = groupedObj[rawKeys[idx]];
-              return grp ? `Total Findings: ${grp.total}` : '';
-            }
-          }
-        },
-        datalabels: {
-          clip: false,
-          display: ctx => {
-            if (ctx.datasetIndex === 2) return (groupedObj[rawKeys[ctx.dataIndex]]?.total || 0) > 0;
-            return Number(ctx.dataset.data[ctx.dataIndex]) > 0;
-          },
-          anchor: ctx => ctx.datasetIndex === 2 ? 'end' : 'center',
-          align: ctx => ctx.datasetIndex === 2 ? (horizontal ? 'right' : 'top') : 'center',
-          offset: ctx => ctx.datasetIndex === 2 ? 6 : 0,
-          color: ctx => ctx.datasetIndex === 2 ? '#0F172A' : '#FFFFFF',
-          font: ctx => ({
-            weight: '700',
-            size: ctx.datasetIndex === 2 ? 11.5 : 11,
-            family: "'Inter', sans-serif"
-          }),
-          formatter: (val, ctx) => {
-            if (ctx.datasetIndex === 2) {
-              const tot = groupedObj[rawKeys[ctx.dataIndex]]?.total || 0;
-              return `${tot}`;
-            }
-            return val;
-          }
-        }
-      }
-    });
+function triggerBatchCheckInOut(action, selectedSet, onDone){
+  const bcs=Array.from(selectedSet);
+  if(!bcs.length){
+    toast('Pilih minimal 1 part terlebih dahulu');
+    return;
+  }
+  const isOut=action==='CHECK-OUT';
+  const isInst=action==='INSTALLED';
+  const label=isOut?'Check-Out':(isInst?'Declare as Installed':'Check-In');
+  const items=bcs.map(bc=>parts.find(p=>p.bc===bc)||{bc,pn:'-',sn:'-',desc:'-'});
 
-    // Palet Selaras Tema GMF AeroAsia (Warm Amber-Gold untuk Open, Deep Teal-Blue untuk Closed)
-    const makeStackedDatasets = (rawKeys, groupedObj, isHorizontal = true) => [
-      {
-        label: 'Open',
-        data: rawKeys.map(k => groupedObj[k].open),
-        backgroundColor: '#D97706',
-        hoverBackgroundColor: '#B45309',
-        borderRadius: 4,
-        ...(isHorizontal
-          ? { barThickness: 22, maxBarThickness: 26 }
-          : { categoryPercentage: 0.68, barPercentage: 0.85, maxBarThickness: 56 })
-      },
-      {
-        label: 'Closed',
-        data: rawKeys.map(k => groupedObj[k].closed),
-        backgroundColor: '#0D9488',
-        hoverBackgroundColor: '#0F766E',
-        borderRadius: 4,
-        ...(isHorizontal
-          ? { barThickness: 22, maxBarThickness: 26 }
-          : { categoryPercentage: 0.68, barPercentage: 0.85, maxBarThickness: 56 })
-      },
-      {
-        label: 'Total',
-        data: rawKeys.map(() => 0),
-        backgroundColor: 'transparent',
-        borderWidth: 0
-      }
-    ];
+  modal(`
+    <h3 style="margin-bottom:6px">Konfirmasi ${label} Massal (${items.length} Item)</h3>
+    <p style="font-size:13px;color:#334155;margin:0 0 10px">
+      ${isInst
+        ? `Apakah Anda yakin ingin mengubah status <b>${items.length} item</b> berikut menjadi <b>INSTALLED</b>? Item akan hilang dari daftar Check-Out &amp; Check-In.`
+        : `Apakah Anda yakin ingin melakukan <b>${label}</b> pada <b>${items.length} item</b> berikut?`}
+    </p>
+    <div class="batch-preview-wrap">
+      <table class="batch-preview-tbl">
+        <thead>
+          <tr>
+            <th style="width:34px;text-align:center">No</th>
+            <th>Barcode</th>
+            <th>Part Number (P/N)</th>
+            <th>Serial Number (S/N)</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map((p,idx)=>`
+            <tr>
+              <td style="text-align:center">${idx+1}</td>
+              <td><b>${esc(p.bc)}</b></td>
+              <td>${esc(p.pn)||'-'}</td>
+              <td>${esc(p.sn)||'-'}</td>
+              <td>${esc(p.desc)||'-'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${isOut ? `
+      <label>Kategori Check-Out <span style="color:var(--red)">*</span>
+        <select id="batchCoCat">${buildCheckOutCategoryOptions('')}</select>
+      </label>
+    ` : ''}
+    <label>Reason ${label} <span style="color:var(--red)">*</span>
+      <input id="batchReasonInp" type="text" placeholder="${isOut
+        ? 'Contoh: DIKELUARKAN UNTUK PENGERJAAN DI HANGAR 1'
+        : (isInst
+            ? 'Contoh: INSTALLED ON PK-GIE / WO 80012345'
+            : 'Contoh: SELESAI PENGERJAAN / DIKEMBALIKAN KE H1-RAK 1')}">
+    </label>
+    <div class="row" style="margin-top:14px;margin-bottom:0">
+      <button type="button" class="s" id="batchCancelBtn" style="flex:1">Batal</button>
+      <button type="button" class="${(isOut||isInst)?'p':'ex'}" id="batchConfirmBtn" style="flex:1;padding:10px 14px;font-weight:700">
+        ${isOut?ICO.chkOut:(isInst?ICO.check:ICO.chkIn)}<span>Ya, ${label} (${items.length})</span>
+      </button>
+    </div>
+  `);
 
-
-    // 1. Kategori
-    const katGrp = groupOpenClosed(rows, 'kat');
-    const katKeys = Object.keys(katGrp);
-    const katWrap = $('#katChartWrap');
-    if (katWrap) katWrap.style.height = Math.max(200, katKeys.length * 44 + 48) + 'px';
-
-    drawChart('kat', '#chKat', {
-      type: 'bar',
-      data: {
-        labels: katKeys.map(k => formatCompactAxisLabel(k, 38, 2)),
-        datasets: makeStackedDatasets(katKeys, katGrp)
-      },
-      options: buildStackedOpts(true, katKeys, katGrp, 'Kategori', chosenKat => {
-        selectedKatDetail = chosenKat;
-        if ($('#dKatDetail')) $('#dKatDetail').value = chosenKat;
-      })
-    });
-
-    // 2. Detail Checklist (Full-Width Card + 2-Line Compact Label + Spacing Lega)
-    const subSource = selectedKatDetail === 'ALL'
-      ? rows
-      : rows.filter(x => String(x.kat || '').toUpperCase() === selectedKatDetail);
-    const subGrp = groupOpenClosed(subSource, 'sub');
-    const subKeys = Object.keys(subGrp);
-    $('#lblSubChartTitle').textContent = selectedKatDetail === 'ALL'
-      ? 'Detail Checklist (Semua Kategori)'
-      : `Detail Checklist: ${selectedKatDetail}`;
-
-    const subWrap = $('#subChartWrap');
-    if (subWrap) {
-      subWrap.style.height = Math.max(260, subKeys.length * 46 + 52) + 'px';
+  if(isOut)ensureCoReasonsLoaded($('#batchCoCat'));
+  $('#batchCancelBtn').onclick=closeM;
+  const submitBatch=()=>{
+    const category=isOut && $('#batchCoCat') ? $('#batchCoCat').value.trim() : '';
+    if(isOut && !category){
+      $('#batchCoCat').focus();
+      toast('Kategori Check-Out wajib dipilih terlebih dahulu');
+      return;
     }
-
-    drawChart('sub', '#chSub', {
-      type: 'bar',
-      data: {
-        labels: subKeys.map(s => formatCompactAxisLabel(s, 46, 2)),
-        datasets: makeStackedDatasets(subKeys, subGrp)
-      },
-      options: buildStackedOpts(true, subKeys, subGrp, 'Checklist')
+    const reasonEl=$('#batchReasonInp');
+    const reason=reasonEl.value.trim();
+    if(!reason){
+      reasonEl.focus();
+      toast('Reason '+label+' wajib diisi');
+      return;
+    }
+    run(async()=>{
+      const res=await api('checkinout_batch',{action,bcs,category,reason});
+      await load();
+      closeM();
+      toast((res.count||items.length) + ' part berhasil diproses ' + (isInst?'INSTALLED':label));
+      if(typeof onDone==='function')onDone();
     });
+  };
+  $('#batchConfirmBtn').onclick=submitBatch;
+  $('#batchReasonInp').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitBatch()}};
+  requestAnimationFrame(()=>(isOut && $('#batchCoCat') ? $('#batchCoCat') : $('#batchReasonInp')).focus());
+}
+  
+function checkOutView(){
+  const isPic=canCheckInOut();
+  const selected=new Set();
+  const readyAll=parts.filter(p=>p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status));
+  app.innerHTML=`
+    ${renderHangarBarHtml(readyAll)}
+    <div class=card>
+      <div class=row>
+        <input id=qCo placeholder="FILTER LOKASI (MIS: H1-RAK 1) / BARCODE / PN / SN" type=search value="${esc(coQuery)}">
+        <button class=s id=scCo type=button>${ICO.scan}<span>Scan</span></button>
+      </div>
+      <div class=row>
+        <select id=fsCo>
+          <option value="" ${coStatus===''?'selected':''}>Semua Siap Check-Out (Avail &amp; Check-In)</option>
+          <option value="AVAIL" ${coStatus==='AVAIL'?'selected':''}>Avail (Belum Pernah Check-In/Out)</option>
+          <option value="CHECK-IN" ${coStatus==='CHECK-IN'?'selected':''}>Check-In</option>
+        </select>
+      </div>
+      <div class=row>
+        <button class=d id=rstCo type=button style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class=s id=rfCo type=button style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id=cntCo style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan">
+            <button type="button" id="coCards" class="${coMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="coTable" class="${coMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+          </div>
+          <button type="button" class="ex" id="btnExportCo" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+      ${isPic?`
+        <div class="batch-bar" id="coBatchBar" hidden>
+          <label style="display:inline-flex;align-items:center;gap:10px;margin:0;width:auto;cursor:pointer;font-size:13px;padding:4px 6px">
+            <input type="checkbox" id="coSelAll" class="sel-chk">
+            <span id="coSelAllLbl">Select All (0)</span>
+          </label>
+          <button type="button" class="p" id="btnBatchCo" disabled style="width:auto;padding:8px 14px;font-size:12.5px">
+            ${ICO.chkOut}<span id="btnBatchCoTxt">Check-Out Terpilih (0)</span>
+          </button>
+        </div>
+      `:''}
+    </div>
+    <div id=coLs></div>`;
 
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    checkOutView();
+  });
 
-    // 3. Status Doughnut
-    const onTimeOpenList = rows.filter(x => {
-      const dIso = parseIsoDate(x.ddate);
-      return x.status === 'OPEN' && (!dIso || dIso >= today);
-    });
+  let coPage=1;
+  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
+  const getFiltered=()=>{
+    coQuery=$('#qCo').value;
+    coStatus=$('#fsCo').value;
+    const q=coQuery.toLowerCase(),f=coStatus;
+    return filterByHangarScope(parts).filter(p=>
+      p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status) &&
+      (!f || (f==='AVAIL' ? !p.chk : p.chk==='CHECK-IN')) &&
+      (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
+    );
+  };
 
-        drawChart('status', '#chStatus', {
-      type: 'doughnut',
-      data: {
-        labels: ['OPEN', 'OVERDUE', 'CLOSED'],
-        datasets: [{
-          data: [onTimeOpenList.length, overdueList.length, closedList.length],
-          backgroundColor: ['#D97706', '#002240', '#0D9488'],
-          borderWidth: 2,
-          borderColor: '#FFFFFF'
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        onHover: (evt, els) => {
-          if (evt.native && evt.native.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
-        },
-        onClick: (evt, els) => {
-          if (!els.length) return;
-          const i = els[0].index;
-          if (i === 0) openDrillModal('Status: OPEN', onTimeOpenList);
-          else if (i === 1) openDrillModal('Status: OVERDUE', overdueList);
-          else openDrillModal('Status: CLOSED', closedList);
-        },
-        plugins: {
-          legend: {
-            position: 'right',
-            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 9, font: { size: 11.5, weight: '600' } }
-          },
-          datalabels: {
-            display: ctx => Number(ctx.dataset.data[ctx.dataIndex]) > 0,
-            color: '#FFFFFF',
-            font: { weight: '800', size: 12 },
-            formatter: val => val
-          }
-        }
-      }
-    });
+  const syncBatchUi=(filtered)=>{
+    if(!isPic)return;
+    const bar=$('#coBatchBar');
+    if(!bar)return;
+    bar.hidden=filtered.length===0;
+    const filteredBcs=filtered.map(p=>p.bc);
+    const selectedInFilter=filteredBcs.filter(bc=>selected.has(bc)).length;
+    const allChecked=filteredBcs.length>0 && selectedInFilter===filteredBcs.length;
 
-    // 4. Area (Open vs Closed - Bar Lebar & Proporsional)
-    const areaGrp = groupOpenClosed(rows, 'area');
-    const areaKeys = Object.keys(areaGrp);
-    drawChart('area', '#chArea', {
-      type: 'bar',
-      data: { labels: areaKeys, datasets: makeStackedDatasets(areaKeys, areaGrp, false) },
-      options: buildStackedOpts(false, areaKeys, areaGrp, 'Area')
-    });
+    const selAll=$('#coSelAll');
+    selAll.checked=allChecked;
+    selAll.indeterminate=selectedInFilter>0 && !allChecked;
+    $('#coSelAllLbl').textContent=`Select All (${filtered.length} hasil filter)`;
 
-    // 5. Item Finding (Open vs Closed - Bar Lebar & Proporsional)
-    const itemGrp = groupOpenClosed(rows, 'item');
-    const itemKeys = Object.keys(itemGrp);
-    drawChart('item', '#chItem', {
-      type: 'bar',
-      data: { labels: itemKeys, datasets: makeStackedDatasets(itemKeys, itemGrp, false) },
-      options: buildStackedOpts(false, itemKeys, itemGrp, 'Item Finding')
-    });
+    const btn=$('#btnBatchCo');
+    btn.disabled=selected.size===0;
+    $('#btnBatchCoTxt').textContent=`Check-Out Terpilih (${selected.size})`;
+  };
 
-    // 6. Distribusi per UIC (Open vs Closed)
-    const uicGrp = groupOpenClosed(rows, 'uic');
-    const uicKeys = Object.keys(uicGrp);
-    drawChart('uic', '#chUic', {
-      type: 'bar',
-      data: { labels: uicKeys, datasets: makeStackedDatasets(uicKeys, uicGrp, true) },
-      options: buildStackedOpts(true, uicKeys, uicGrp, 'Unit (UIC)')
-    });
+  const drawCo=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(coPage>totalPages)coPage=totalPages;
+    const startIdx=(coPage-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
 
+    $('#cntCo').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part`
+      : '0 part';
 
-    // Matriks Breakdown per Unit (Total, Open, Closed, Overdue, Repetitive Unit & Global)
-    const unitStats = {};
-    rows.forEach(x => {
-      const u = String(x.uic || 'LAINNYA').trim().toUpperCase();
-      if (!unitStats[u]) {
-        unitStats[u] = { unit: u, all: [], open: [], closed: [], overdue: [], repUnit: [], repAny: [], kats: {} };
-      }
-      const st = unitStats[u];
-      st.all.push(x);
-      if (x.status === 'CLOSED') st.closed.push(x);
-      else st.open.push(x);
+    syncBatchUi(r);
 
-      const dIso = parseIsoDate(x.ddate);
-      if (x.status === 'OPEN' && dIso && dIso < today) st.overdue.push(x);
-      if (repInfo.unitRepIds.has(x.id)) st.repUnit.push(x);
-      if (repInfo.byId[x.id]) st.repAny.push(x);
+    if(!total){
+      $('#coLs').classList.remove('cards-grid');
+      $('#coLs').innerHTML='<div class="card ctr">Tidak ada part Avail / Check-In yang sesuai filter.</div>';
+      return;
+    }
+    $('#coLs').classList.toggle('cards-grid', coMode==='cards');
 
-      const k = String(x.sub || 'LAINNYA').trim().toUpperCase();
-      st.kats[k] = (st.kats[k] || 0) + 1;
-    });
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="coPgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="coPgPrev" ${coPage<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${coPage} / ${totalPages}</span>
+          <button type="button" class="s" id="coPgNext" ${coPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
 
-    const unitRows = Object.values(unitStats).sort((a, b) => b.all.length - a.all.length);
-    if (!unitRows.length) {
-      $('#unitMatrixWrap').innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:8px 0">Belum ada data temuan per unit pada filter ini.</div>';
-    } else {
-      $('#unitMatrixWrap').innerHTML = `
+    const chkBadge=p=>p.chk==='CHECK-IN'
+      ? '<span class="badge chk-in">CHECK-IN</span>'
+      : '<span class="badge chk-avail">AVAIL</span>';
+
+    if(coMode==='table'){
+      $('#coLs').innerHTML=`
         <div class="tbl-wrap">
-          <table class="data-tbl matrix-tbl" style="min-width:760px">
-            <colgroup>
-              <col style="width:105px">
-              <col style="width:72px">
-              <col style="width:78px">
-              <col style="width:128px">
-              <col style="width:86px">
-              <col style="width:115px">
-              <col style="width:115px">
-              <col style="width:180px">
-            </colgroup>
+          <table class="part-tbl">
             <thead>
               <tr>
-                <th>Unit (UIC)</th>
-
-                <th style="text-align:center">Total</th>
-                <th style="text-align:center">Open</th>
-                <th style="text-align:center">Closed</th>
-                <th style="text-align:center">Overdue</th>
-                <th style="text-align:center">Repetitive Unit (&gt;3x/9Hr)</th>
-                <th style="text-align:center">Repetitive Global (&gt;3x/9Hr)</th>
-                <th>Sub-Item Dominan</th>
+                ${isPic?'<th style="width:46px;text-align:center">Pilih</th>':''}
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Description</th>
+                <th>Part Number</th>
+                <th>Serial Number</th>
+                <th>Lokasi</th>
+                <th>Status</th>
+                <th>Discrepancies</th>
               </tr>
             </thead>
-
             <tbody>
-              ${unitRows.map(st => {
-                const topKat = Object.entries(st.kats).sort((a, b) => b[1] - a[1])[0];
-                const rateU = st.all.length ? Math.round((st.closed.length / st.all.length) * 100) : 0;
-                const scaleColor = rateU === 100 ? '#0D9488' : rateU >= 70 ? '#0284C7' : rateU >= 40 ? '#D97706' : '#64748B';
+              ${paged.map(p=>{
+                const isSel=selected.has(p.bc);
                 return `
-                  <tr>
-                    <td><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="all" style="padding:4px 10px;font-weight:800;color:var(--navy)">${esc(st.unit)}</button></td>
-                    <td style="text-align:center"><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="all" style="padding:3px 10px;font-weight:800">${st.all.length}</button></td>
-                    <td style="text-align:center"><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="open" style="padding:3px 10px;background:#FEF3C7;color:#92400E;border-color:#FDE68A;font-weight:700">${st.open.length}</button></td>
-                    <td style="text-align:center">
-                      <div class="unit-drill scale-bar-wrap" data-u="${esc(st.unit)}" data-m="closed" title="Klik untuk melihat detail Closed">
-                        <span style="font-size:11.5px;font-weight:800;color:${scaleColor}">${st.closed.length}/${st.all.length} (${rateU}%)</span>
-                        <div class="scale-bar-track">
-                          <div class="scale-bar-fill" style="width:${rateU}%;background:${scaleColor}"></div>
-                        </div>
-                      </div>
+                  <tr class="row-item ${isOk(p.status)?'row-ok':'row-un'} ${isSel?'selected-row':''}" data-bc="${esc(p.bc)}">
+                    ${isPic?`<td class="chk-cell"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></td>`:''}
+                    <td><b>${esc(p.bc)}</b></td>
+                    <td>${esc(p.ac)||'-'}</td>
+                    <td>${esc(p.desc)||'-'}</td>
+                    <td>${esc(p.pn)||'-'}</td>
+                    <td>${esc(p.sn)||'-'}</td>
+                    <td>${esc(p.loc)||'-'}</td>
+                    <td>
+                      ${chkBadge(p)}
+                      <span class="badge ${isOk(p.status)?'ok':''}" style="margin-left:4px">${isOk(p.status)?'SVC':'UNSVC'}</span>
                     </td>
-                    <td style="text-align:center"><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="overdue" style="padding:3px 10px;color:#002240;font-weight:700">${st.overdue.length}</button></td>
-                    <td style="text-align:center"><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="repUnit" style="padding:3px 10px;color:#7c3aed;font-weight:700">${st.repUnit.length}</button></td>
-                    <td style="text-align:center"><button type="button" class="s unit-drill" data-u="${esc(st.unit)}" data-m="repAny" style="padding:3px 10px;color:#9d174d;font-weight:700">${st.repAny.length}</button></td>
-                    <td style="font-size:12px">${topKat ? `<b>${esc(topKat[0])}</b> (${topKat[1]})` : '-'}</td>
+                    <td>${esc(p.disc)||'-'}</td>
                   </tr>`;
               }).join('')}
-
             </tbody>
           </table>
-        </div>`;
-
-      $('#unitMatrixWrap').querySelectorAll('.unit-drill').forEach(btn => {
-        btn.onclick = () => {
-          const st = unitStats[btn.dataset.u];
-          if (!st) return;
-          const m = btn.dataset.m;
-          const mapTitle = {
-            all: 'Semua Temuan',
-            open: 'Status Open',
-            closed: 'Status Closed',
-            overdue: 'Overdue',
-            repUnit: 'Repetitive per Unit (>3x dalam 9 Hari)',
-            repAny: 'Repetitive Global Lintas Unit (>3x dalam 9 Hari)'
-          };
-          openDrillModal(
-            `Unit ${st.unit} - ${mapTitle[m]}`,
-            st[m] || [],
-            '',
-            m === 'repUnit' ? { enableSubFilter: true, sortByDominant: true } : {}
-          );
-        };
-      });
-    }
-
-
-    // Top 3 Surveillance Inspector & Action Responder
-    const buildRank = (items, extractor, denom, emptyMsg, showAll, roleKey) => {
-      const counts = {};
-      const byPerson = {};
-      items.forEach(x => {
-        const person = String(extractor(x) || '').trim();
-        if (!person) return;
-        counts[person] = (counts[person] || 0) + 1;
-        if (!byPerson[person]) byPerson[person] = [];
-        byPerson[person].push(x);
-      });
-      const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-      if (!ranked.length) return { html: `<div style="font-size:12.5px;color:var(--muted);padding:8px 0">${emptyMsg}</div>`, totalPeople: 0, byPerson };
-
-      const visible = showAll ? ranked : ranked.slice(0, 3);
-      const html = visible.map(([name, cnt], idx) => {
-        const pct = denom ? Math.round((cnt / denom) * 100) : 0;
-        const topCls = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+        </div>${pgHtml}`;
+    }else{
+      $('#coLs').innerHTML=paged.map(p=>{
+        const isSel=selected.has(p.bc);
         return `
-          <div class="rank-item rank-click" data-role="${roleKey}" data-person="${esc(name)}" title="Klik untuk melihat detail temuan">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0">
-              <span class="rank-pos ${topCls}">#${idx + 1}</span>
-              <div style="min-width:0">
-                <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</div>
-                <div style="font-size:11px;color:var(--muted)">Kontribusi ${pct}% &bull; Klik untuk detail</div>
+          <div class="item ${isOk(p.status)?'ok':''} ${isSel?'selected-card':''}" data-bc="${esc(p.bc)}">
+            <div class=row>
+              <div style="display:flex;align-items:center;gap:4px;min-width:0">
+                ${isPic?`<label class="chk-zone" aria-label="Pilih ${esc(p.bc)}"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></label>`:''}
+                <b>${esc(p.bc)}</b>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px">
+                ${chkBadge(p)}
+                <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'SVC':'UNSVC'}</span>
               </div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <span style="font-size:16px;font-weight:800;color:var(--navy)">${cnt}</span>
-              <small style="display:block;font-size:10px;color:var(--muted)">ITEM</small>
-            </div>
+            <div>${esc(p.desc)||'-'}</div>
+            <small>
+              <span>PN ${esc(p.pn)||'-'} | SN ${esc(p.sn)||'-'} | Lokasi: ${esc(p.loc)||'-'}</span>
+              ${p.photo?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
+            </small>
           </div>`;
-      }).join('');
-      return { html, totalPeople: ranked.length, byPerson };
+      }).join('')+pgHtml;
+    }
+
+    $('#coPgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      coPage=1;
+      drawCo();
+    };
+    $('#coPgPrev').onclick=()=>{if(coPage>1){coPage--;drawCo();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#coPgNext').onclick=()=>{if(coPage<totalPages){coPage++;drawCo();window.scrollTo({top:0,behavior:'smooth'})}};
+  };
+
+  drawCo();
+  let searchTimer=null;
+  $('#qCo').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{coPage=1;drawCo()},120);
+  };
+  $('#fsCo').onchange=()=>{coPage=1;drawCo()};
+  $('#coCards').onclick=()=>{
+    coMode='cards';localStorage.setItem('coMode','cards');
+    $('#coCards').classList.add('active');$('#coTable').classList.remove('active');
+    drawCo();
+  };
+  $('#coTable').onclick=()=>{
+    coMode='table';localStorage.setItem('coMode','table');
+    $('#coTable').classList.add('active');$('#coCards').classList.remove('active');
+    drawCo();
+  };
+  $('#rstCo').onclick=()=>{
+    coQuery='';
+    coStatus='';
+    $('#qCo').value='';
+    $('#fsCo').value='';
+    selected.clear();
+    coPage=1;
+    drawCo();
+  };
+  $('#rfCo').onclick=()=>run(async()=>{await load();selected.clear();checkOutView()});
+  $('#btnExportCo').onclick=openExportModal;
+
+  const toggleCoItem=(bc, forceState)=>{
+    const nextState=typeof forceState==='boolean'?forceState:!selected.has(bc);
+    if(nextState)selected.add(bc);
+    else selected.delete(bc);
+    const chk=$('#coLs').querySelector(`.item-chk[data-bc="${CSS.escape(bc)}"]`);
+    if(chk){
+      chk.checked=nextState;
+      const card=chk.closest('.item');
+      if(card)card.classList.toggle('selected-card', nextState);
+      const tr=chk.closest('tr');
+      if(tr)tr.classList.toggle('selected-row', nextState);
+    }
+    syncBatchUi(getFiltered());
+  };
+
+  if(isPic){
+    const handleCoSelAll=e=>{
+      const r=getFiltered();
+      if(e.target.checked)r.forEach(p=>selected.add(p.bc));
+      else r.forEach(p=>selected.delete(p.bc));
+      drawCo();
+    };
+    $('#coSelAll').onclick=handleCoSelAll;
+    $('#btnBatchCo').onclick=()=>{
+      triggerBatchCheckInOut('CHECK-OUT', selected, ()=>{
+        selected.clear();
+        checkOutView();
+      });
+    };
+  }
+
+  $('#coLs').onclick=e=>{
+    const zone=e.target.closest('.chk-zone, .chk-cell');
+    if(zone){
+      const chk=zone.querySelector('.item-chk');
+      if(chk){
+        if(e.target!==chk)e.preventDefault();
+        const nextState=e.target===chk?chk.checked:!chk.checked;
+        toggleCoItem(chk.dataset.bc, nextState);
+      }
+      return;
+    }
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc, true);
+  };
+  $('#scCo').onclick=()=>scan(c=>{
+    const code=c.toUpperCase();
+    const matched=parts.find(p=>p.bc===code && p.chk!=='CHECK-OUT' && p.chk!=='INSTALLED' && !isScrapSt(p.status));
+    if(matched){
+      if(isPic){
+        selected.add(code);
+        $('#qCo').value=code;
+        coPage=1;
+        drawCo();
+        toast('Barcode '+code+' ditambahkan ke pilihan Check-Out');
+      }else{
+        detail(code, true);
+      }
+    }else if(parts.some(p=>p.bc===code && isScrapSt(p.status))){
+      toast('Part '+code+' berstatus SCRAP dan tidak dapat di-Check-Out.');
+    }else if(parts.some(p=>p.bc===code && p.chk==='INSTALLED')){
+      toast('Part '+code+' sudah berstatus INSTALLED.');
+    }else if(parts.some(p=>p.bc===code && p.chk==='CHECK-OUT')){
+      toast('Part '+code+' sedang berstatus CHECK-OUT.');
+    }else{
+      toast('Barcode '+code+' tidak ditemukan di database.');
+    }
+  });
+}
+
+function checkInView(){
+  const isPic=canCheckInOut();
+  const selected=new Set();
+  const checkedOutAll=parts.filter(p=>p.chk==='CHECK-OUT' && !isSendToCardex(p));
+  app.innerHTML=`
+    ${renderHangarBarHtml(checkedOutAll)}
+    <div class=card>
+      <div class=row>
+        <input id=qCi placeholder="FILTER LOKASI / BARCODE / PN / SN (STATUS CHECK-OUT)" type=search value="${esc(ciQuery)}">
+        <button class=s id=scCi type=button>${ICO.scan}<span>Scan</span></button>
+      </div>
+      <div class=row>
+        <button type="button" class="d" id="rstCi" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button type="button" class="s" id="rfCi" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id=cntCi style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan">
+            <button type="button" id="ciCards" class="${ciMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="ciTable" class="${ciMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+          </div>
+          <button type="button" class="ex" id="btnExportCi" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+      ${isPic?`
+        <div class="batch-bar" id="ciBatchBar" hidden>
+          <label style="display:flex;align-items:center;gap:10px;margin:0;width:100%;cursor:pointer;font-size:13px;padding:2px 4px">
+            <input type="checkbox" id="ciSelAll" class="sel-chk">
+            <span id="ciSelAllLbl">Select All (0)</span>
+          </label>
+          <div class="batch-bar-actions">
+            <button type="button" class="ex" id="btnBatchCi" disabled style="font-weight:700">
+              ${ICO.chkIn}<span id="btnBatchCiTxt">Check-In (0)</span>
+            </button>
+            <button type="button" class="p" id="btnBatchInst" disabled style="font-weight:700">
+              ${ICO.check}<span id="btnBatchInstTxt">Declare as Installed (0)</span>
+            </button>
+          </div>
+        </div>
+      `:''}
+    </div>
+    <div id=ciLs></div>`;
+
+  bindHangarBarEvents(()=>{
+    selected.clear();
+    checkInView();
+  });
+
+  let ciPage=1;
+  const isOk=st=>/^serviceable$/i.test(String(st||'').trim());
+  const getFiltered=()=>{
+    ciQuery=$('#qCi').value;
+    const q=ciQuery.toLowerCase();
+    return filterByHangarScope(parts).filter(p=>
+      p.chk==='CHECK-OUT' && !isSendToCardex(p) &&
+      (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.disc].join(' ').toLowerCase().includes(q))
+    );
+  };
+
+  const syncBatchUi=(filtered)=>{
+    if(!isPic)return;
+    const bar=$('#ciBatchBar');
+    if(!bar)return;
+    bar.hidden=filtered.length===0;
+    const filteredBcs=filtered.map(p=>p.bc);
+    const selectedInFilter=filteredBcs.filter(bc=>selected.has(bc)).length;
+    const allChecked=filteredBcs.length>0 && selectedInFilter===filteredBcs.length;
+
+    const selAll=$('#ciSelAll');
+    selAll.checked=allChecked;
+    selAll.indeterminate=selectedInFilter>0 && !allChecked;
+    $('#ciSelAllLbl').textContent=`Select All (${filtered.length} hasil filter)`;
+
+    const btn=$('#btnBatchCi');
+    btn.disabled=selected.size===0;
+    $('#btnBatchCiTxt').textContent=`Check-In (${selected.size})`;
+
+    const btnInst=$('#btnBatchInst');
+    btnInst.disabled=selected.size===0;
+    $('#btnBatchInstTxt').textContent=`Declare as Installed (${selected.size})`;
+  };
+
+  const drawCi=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(ciPage>totalPages)ciPage=totalPages;
+    const startIdx=(ciPage-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
+
+    $('#cntCi').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part`
+      : '0 part';
+
+    syncBatchUi(r);
+
+    if(!total){
+      $('#ciLs').classList.remove('cards-grid');
+      $('#ciLs').innerHTML='<div class="card ctr">Tidak ada part berstatus Check-Out saat ini.</div>';
+      return;
+    }
+    $('#ciLs').classList.toggle('cards-grid', ciMode==='cards');
+
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="ciPgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="ciPgPrev" ${ciPage<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${ciPage} / ${totalPages}</span>
+          <button type="button" class="s" id="ciPgNext" ${ciPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
+
+    if(ciMode==='table'){
+      $('#ciLs').innerHTML=`
+        <div class="tbl-wrap">
+          <table class="part-tbl">
+            <thead>
+              <tr>
+                ${isPic?'<th style="width:46px;text-align:center">Pilih</th>':''}
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Description</th>
+                <th>Part Number</th>
+                <th>Serial Number</th>
+                <th>Lokasi</th>
+                <th>Status</th>
+                <th>Discrepancies</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paged.map(p=>{
+                const isSel=selected.has(p.bc);
+                return `
+                  <tr class="row-item ${isOk(p.status)?'row-ok':'row-un'} ${isSel?'selected-row':''}" data-bc="${esc(p.bc)}">
+                    ${isPic?`<td class="chk-cell"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></td>`:''}
+                    <td><b>${esc(p.bc)}</b></td>
+                    <td>${esc(p.ac)||'-'}</td>
+                    <td>${esc(p.desc)||'-'}</td>
+                    <td>${esc(p.pn)||'-'}</td>
+                    <td>${esc(p.sn)||'-'}</td>
+                    <td>${esc(p.loc)||'-'}</td>
+                    <td>
+                      <span class="badge chk-out">CHECK-OUT</span>
+                      <span class="badge ${isOk(p.status)?'ok':''}" style="margin-left:4px">${isOk(p.status)?'SVC':'UNSVC'}</span>
+                    </td>
+                    <td>${esc(p.disc)||'-'}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>${pgHtml}`;
+    }else{
+      $('#ciLs').innerHTML=paged.map(p=>{
+        const isSel=selected.has(p.bc);
+        return `
+          <div class="item ${isOk(p.status)?'ok':''} ${isSel?'selected-card':''}" data-bc="${esc(p.bc)}">
+            <div class=row>
+              <div style="display:flex;align-items:center;gap:4px;min-width:0">
+                ${isPic?`<label class="chk-zone" aria-label="Pilih ${esc(p.bc)}"><input type="checkbox" class="sel-chk item-chk" data-bc="${esc(p.bc)}" ${isSel?'checked':''}></label>`:''}
+                <b>${esc(p.bc)}</b>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px">
+                <span class="badge chk-out">CHECK-OUT</span>
+                <span class="badge ${isOk(p.status)?'ok':''}">${isOk(p.status)?'SVC':'UNSVC'}</span>
+              </div>
+            </div>
+            <div>${esc(p.desc)||'-'}</div>
+            <small>
+              <span>PN ${esc(p.pn)||'-'} | SN ${esc(p.sn)||'-'} | Lokasi: ${esc(p.loc)||'-'}</span>
+              ${p.photo?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
+            </small>
+          </div>`;
+      }).join('')+pgHtml;
+    }
+
+    $('#ciPgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      ciPage=1;
+      drawCi();
+    };
+    $('#ciPgPrev').onclick=()=>{if(ciPage>1){ciPage--;drawCi();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#ciPgNext').onclick=()=>{if(ciPage<totalPages){ciPage++;drawCi();window.scrollTo({top:0,behavior:'smooth'})}};
+  };
+
+  drawCi();
+  let searchTimer=null;
+  $('#qCi').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{ciPage=1;drawCi()},120);
+  };
+  $('#ciCards').onclick=()=>{
+    ciMode='cards';localStorage.setItem('ciMode','cards');
+    $('#ciCards').classList.add('active');$('#ciTable').classList.remove('active');
+    drawCi();
+  };
+  $('#ciTable').onclick=()=>{
+    ciMode='table';localStorage.setItem('ciMode','table');
+    $('#ciTable').classList.add('active');$('#ciCards').classList.remove('active');
+    drawCi();
+  };
+  $('#rstCi').onclick=()=>{
+    ciQuery='';
+    $('#qCi').value='';
+    selected.clear();
+    ciPage=1;
+    drawCi();
+  };
+  $('#rfCi').onclick=()=>run(async()=>{await load();selected.clear();checkInView()});
+  $('#btnExportCi').onclick=openExportModal;
+
+  const toggleCiItem=(bc, forceState)=>{
+    const nextState=typeof forceState==='boolean'?forceState:!selected.has(bc);
+    if(nextState)selected.add(bc);
+    else selected.delete(bc);
+    const chk=$('#ciLs').querySelector(`.item-chk[data-bc="${CSS.escape(bc)}"]`);
+    if(chk){
+      chk.checked=nextState;
+      const card=chk.closest('.item');
+      if(card)card.classList.toggle('selected-card', nextState);
+      const tr=chk.closest('tr');
+      if(tr)tr.classList.toggle('selected-row', nextState);
+    }
+    syncBatchUi(getFiltered());
+  };
+
+  if(isPic){
+    const handleCiSelAll=e=>{
+      const r=getFiltered();
+      if(e.target.checked)r.forEach(p=>selected.add(p.bc));
+      else r.forEach(p=>selected.delete(p.bc));
+      drawCi();
+    };
+    $('#ciSelAll').onclick=handleCiSelAll;
+    $('#btnBatchCi').onclick=()=>{
+      triggerBatchCheckInOut('CHECK-IN', selected, ()=>{
+        selected.clear();
+        checkInView();
+      });
+    };
+    $('#btnBatchInst').onclick=()=>{
+      triggerBatchCheckInOut('INSTALLED', selected, ()=>{
+        selected.clear();
+        checkInView();
+      });
+    };
+  }
+
+  $('#ciLs').onclick=e=>{
+    const zone=e.target.closest('.chk-zone, .chk-cell');
+    if(zone){
+      const chk=zone.querySelector('.item-chk');
+      if(chk){
+        if(e.target!==chk)e.preventDefault();
+        const nextState=e.target===chk?chk.checked:!chk.checked;
+        toggleCiItem(chk.dataset.bc, nextState);
+      }
+      return;
+    }
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc, true);
+  };
+
+  $('#scCi').onclick=()=>scan(c=>{
+    const code=c.toUpperCase();
+    const matched=parts.find(p=>p.bc===code && p.chk==='CHECK-OUT' && !isSendToCardex(p));
+    if(matched){
+      if(isPic){
+        selected.add(code);
+        $('#qCi').value=code;
+        ciPage=1;
+        drawCi();
+      }
+      detail(code, true);
+    }else if(parts.some(p=>p.bc===code && p.chk==='CHECK-OUT' && isSendToCardex(p))){
+      toast('Part '+code+' berstatus CHECK-OUT (Send to Cardex) dan tidak perlu Check-In.');
+    }else if(parts.some(p=>p.bc===code)){
+      toast('Part '+code+' tidak sedang berstatus CHECK-OUT.');
+    }else{
+      toast('Barcode '+code+' tidak ditemukan di database.');
+    }
+  });
+}
+
+let savedScrollY=0;
+function lockBodyScroll(){
+  if(document.body.style.position==='fixed')return;
+  savedScrollY=window.scrollY||window.pageYOffset||0;
+  document.body.style.position='fixed';
+  document.body.style.top=-savedScrollY+'px';
+  document.body.style.left='0';
+  document.body.style.right='0';
+  document.body.style.width='100%';
+  document.body.style.overflow='hidden';
+}
+function unlockBodyScroll(){
+  if(document.body.style.position!=='fixed')return;
+  document.body.style.position='';
+  document.body.style.top='';
+  document.body.style.left='';
+  document.body.style.right='';
+  document.body.style.width='';
+  document.body.style.overflow='';
+  window.scrollTo(0,savedScrollY);
+}
+
+function modal(h,c){
+  closeM();onc=c;
+  lockBodyScroll();
+  const d=document.createElement('div');
+  d.id='md';
+  d.innerHTML=`<div class=sheet><button class=x type=button aria-label="Tutup">${ICO.close}</button>${h}</div>`;
+  d.querySelector('.x').onclick=closeM;
+  d.onclick=e=>{if(e.target===d)closeM()};
+  d.addEventListener('touchmove',e=>{
+    if(!e.target.closest('.sheet'))e.preventDefault();
+  },{passive:false});
+  document.body.append(d);
+  requestAnimationFrame(()=>{const s=d.querySelector('.sheet');if(s)s.scrollTop=0});
+}
+function closeM(){
+  const d=$('#md');if(d)d.remove();
+  unlockBodyScroll();
+  if(onc){const f=onc;onc=null;f()}
+}
+
+function askConfirm({title='Konfirmasi',msg='',okText='Ya, Lanjutkan',cancelText='Batal',danger=false}){
+  return new Promise(resolve=>{
+    const oldSub=$('#subMd');
+    if(oldSub)oldSub.remove();
+
+    const overlay=document.createElement('div');
+    overlay.id='subMd';
+    overlay.innerHTML=`
+      <div class="sub-box" role="dialog" aria-modal="true">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0;font-size:15.5px">${esc(title)}</h3>
+          <button type="button" class="s" id="cfClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+        </div>
+        <p style="font-size:13px;color:#334155;margin:0 0 16px;line-height:1.5">${esc(msg)}</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="s" id="cfCancel" style="flex:1">${esc(cancelText)}</button>
+          <button type="button" class="${danger?'d':'p'}" id="cfOk" style="flex:1;padding:10px 14px">${esc(okText)}</button>
+        </div>
+      </div>`;
+
+    const finish=val=>{
+      overlay.remove();
+      resolve(val);
     };
 
-    const inspRes = buildRank(rows, x => x.cby, total, 'Belum ada data Surveillance Inspector pada periode ini.', showAllInspector, 'insp');
-    $('#rankInspector').innerHTML = inspRes.html;
-    $('#btnToggleInsp').style.display = inspRes.totalPeople > 3 ? 'inline-flex' : 'none';
-    $('#btnToggleInsp').textContent = showAllInspector ? 'Tampilkan Top 3' : `Lihat Semua (${inspRes.totalPeople})`;
+    overlay.onclick=e=>{if(e.target===overlay)finish(false)};
+    document.body.append(overlay);
+    $('#cfClose').onclick=()=>finish(false);
+    $('#cfCancel').onclick=()=>finish(false);
+    $('#cfOk').onclick=()=>finish(true);
+    requestAnimationFrame(()=>$('#cfOk').focus());
+  });
+}
 
-    const respRes = buildRank(closedList, x => x.fbby, closedList.length, 'Belum ada data Action Responder pada periode ini.', showAllResponder, 'resp');
-    $('#rankResponder').innerHTML = respRes.html;
-    $('#btnToggleResp').style.display = respRes.totalPeople > 3 ? 'inline-flex' : 'none';
-    $('#btnToggleResp').textContent = showAllResponder ? 'Tampilkan Top 3' : `Lihat Semua (${respRes.totalPeople})`;
+function askPrompt({title='Input',msg='',label='Alasan',placeholder='',okText='Simpan',cancelText='Batal',danger=false}){
+  return new Promise(resolve=>{
+    const oldSub=$('#subMd');
+    if(oldSub)oldSub.remove();
 
-    app.querySelectorAll('.rank-click').forEach(el => {
-      el.onclick = () => {
-        const person = el.dataset.person;
-        const list = el.dataset.role === 'insp' ? (inspRes.byPerson[person] || []) : (respRes.byPerson[person] || []);
-        const roleTitle = el.dataset.role === 'insp' ? 'Inspector' : 'Responder';
-        openDrillModal(`${roleTitle}: ${person}`, list);
+    const overlay=document.createElement('div');
+    overlay.id='subMd';
+    overlay.innerHTML=`
+      <div class="sub-box" role="dialog" aria-modal="true">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0;font-size:15.5px">${esc(title)}</h3>
+          <button type="button" class="s" id="prClose" aria-label="Tutup" style="width:30px;height:30px;padding:0;border-radius:50%">${ICO.close}</button>
+        </div>
+        ${msg?`<p style="font-size:12.5px;color:#475569;margin:0 0 12px;line-height:1.5">${esc(msg)}</p>`:''}
+        <label>${esc(label)} <span style="color:var(--red)">*</span>
+          <textarea id="prInp" rows="3" placeholder="${esc(placeholder)}"></textarea>
+        </label>
+        <div class="row" style="margin:14px 0 0">
+          <button type="button" class="s" id="prCancel" style="flex:1">${esc(cancelText)}</button>
+          <button type="button" class="${danger?'d':'p'}" id="prOk" style="flex:1;padding:10px 14px">${esc(okText)}</button>
+        </div>
+      </div>`;
+
+    const finish=val=>{
+      overlay.remove();
+      resolve(val);
+    };
+
+    overlay.onclick=e=>{if(e.target===overlay)finish(null)};
+    document.body.append(overlay);
+    const inp=$('#prInp');
+    $('#prClose').onclick=()=>finish(null);
+    $('#prCancel').onclick=()=>finish(null);
+    $('#prOk').onclick=()=>{
+      const val=inp.value.trim();
+      if(!val){
+        inp.focus();
+        toast(label+' wajib diisi');
+        return;
+      }
+      finish(val);
+    };
+    requestAnimationFrame(()=>inp.focus());
+  });
+}
+
+function scan(cb){
+  modal('<h3>Scan barcode</h3><div id=rd></div><p><small>Arahkan kamera ke barcode. Atau ketik kodenya:</small></p><div class=row><input id=man placeholder="Kode barcode"><button class=s id=ok type=button>OK</button></div>',()=>{const s=sc;sc=null;if(s)s.stop().then(()=>s.clear()).catch(()=>{})});
+  let done=0;const fin=t=>{if(done||!t)return;done=1;closeM();cb(String(t).trim())};
+  $('#ok').onclick=()=>fin($('#man').value);
+  const H=Html5QrcodeSupportedFormats;
+  sc=new Html5Qrcode('rd',{formatsToSupport:[H.CODE_128,H.CODE_39,H.CODE_93,H.QR_CODE,H.EAN_13,H.EAN_8,H.ITF,H.UPC_A,H.DATA_MATRIX],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  sc.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.9,320)),height:Math.floor(Math.min(h*.6,130))})},fin,()=>{})
+    .catch(()=>{$('#rd').innerHTML='<p style="color:#fff;padding:14px">Kamera tidak bisa dibuka. Izinkan akses kamera di browser, dan pastikan halaman dibuka lewat HTTPS. Anda tetap bisa mengetik kode manual.</p>'});
+}
+
+function parsePartDate(raw){
+  const s=String(raw||'').replace(/^'+/,'').trim();
+  if(!s)return null;
+  let y,m,d;
+  let match=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if(match){
+    y=+match[1];m=+match[2]-1;d=+match[3];
+  }else if((match=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/))){
+    d=+match[1];m=+match[2]-1;y=+match[3];
+  }else if((match=s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/))){
+    const idx=EN_MONTHS.findIndex(mon=>mon.toLowerCase()===match[2].toLowerCase());
+    if(idx<0)return null;
+    d=+match[1];m=idx;y=+match[3];
+  }else{
+    return null;
+  }
+  const dt=new Date(y,m,d);
+  if(isNaN(dt.getTime()) || dt.getFullYear()!==y || dt.getMonth()!==m || dt.getDate()!==d)return null;
+  dt.setHours(0,0,0,0);
+  return dt;
+}
+function getEffectiveRemovedRaw(p){
+  if(!p)return '';
+  const r=String(p.rdate||'').replace(/^'+/,'').trim();
+  if(r && r!=='-')return r;
+  return String(p.cat||'').replace(/^'+/,'').trim();
+}
+function getRemovedAgeDays(rdate, fallbackCat=''){
+  const primary=String(rdate||'').replace(/^'+/,'').trim();
+  const dt=parsePartDate(primary) || parsePartDate(fallbackCat);
+  if(!dt)return null;
+  const today=new Date();
+  today.setHours(0,0,0,0);
+  return Math.floor((today.getTime()-dt.getTime())/86400000);
+}
+function filterBySummaryScope(list){
+  const byHangar=filterByHangarScope(list);
+  if(!sumAcFilter)return byHangar;
+  return byHangar.filter(p=>(String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI')===sumAcFilter);
+}
+
+function sumView(){
+  const isOk=isServSt;
+  const hangarOnlyParts=filterByHangarScope(parts);
+  const sumAcOpts=Array.from(new Set(hangarOnlyParts.map(p=>String(p.ac||'').trim().toUpperCase()).filter(Boolean))).sort();
+  if(sumAcFilter && !sumAcOpts.includes(sumAcFilter))sumAcFilter='';
+
+  const scopedAllParts=filterBySummaryScope(parts);
+  const totalOver3InScope=scopedAllParts.filter(p=>{
+    if(!isUnservSt(p.status))return false;
+    const age=getRemovedAgeDays(p.rdate,p.cat);
+    return age!==null && age>3;
+  }).length;
+  const totalScrapInScope=scopedAllParts.filter(p=>isScrapSt(p.status)).length;
+
+  app.innerHTML=`
+    ${renderHangarBarHtml(parts)}
+    <div class="card" style="padding:11px 14px">
+      <div class="row" style="margin-bottom:0;align-items:center">
+        <select id="sumAcSel" aria-label="Filter Aircraft Registrasi">
+          <option value="" ${sumAcFilter===''?'selected':''}>Semua Aircraft Registrasi (${hangarOnlyParts.length} Part)</option>
+          ${sumAcOpts.map(ac=>`<option value="${esc(ac)}" ${sumAcFilter===ac?'selected':''}>A/C Reg: ${esc(ac)}</option>`).join('')}
+        </select>
+        <button type="button" class="d" id="rstSumAc" ${sumAcFilter===''?'disabled':''} title="Hapus Filter A/C Reg" style="white-space:nowrap;padding:10px 12px">
+          ${ICO.close}<span>Hapus Filter</span>
+        </button>
+      </div>
+    </div>
+    <div class="sub-tabs cols-3" role="tablist">
+      <button type="button" id="tabSumOverview" class="${sumSub==='overview'?'active':''}">${ICO.chart}<span>Ringkasan Umum</span></button>
+      <button type="button" id="tabSumOver3" class="${sumSub==='over3'?'active':''}">${ICO.list}<span>Removal &gt; 3 Hari (${totalOver3InScope})</span></button>
+      <button type="button" id="tabSumScrap" class="${sumSub==='scrap'?'active':''}">${ICO.trash}<span>Scrap/Condemned (${totalScrapInScope})</span></button>
+    </div>
+    <div id="sumWrap"></div>`;
+
+  bindHangarBarEvents(()=>{
+    sumAcFilter='';
+    over3Loc='';
+    scrapLoc='';
+    scrapOwner='';
+    sumView();
+  });
+
+  $('#sumAcSel').onchange=e=>{
+    sumAcFilter=e.target.value;
+    sumView();
+  };
+  $('#rstSumAc').onclick=()=>{
+    if(!sumAcFilter)return;
+    sumAcFilter='';
+    sumView();
+  };
+
+  $('#tabSumOverview').onclick=()=>{
+    if(sumSub==='overview')return;
+    sumSub='overview';
+    sumView();
+  };
+  $('#tabSumOver3').onclick=()=>{
+    if(sumSub==='over3')return;
+    sumSub='over3';
+    sumView();
+  };
+  $('#tabSumScrap').onclick=()=>{
+    if(sumSub==='scrap')return;
+    sumSub='scrap';
+    sumView();
+  };
+
+  if(sumSub==='over3'){
+    renderOver3View();
+    return;
+  }
+  if(sumSub==='scrap'){
+    renderScrapView();
+    return;
+  }
+
+  $('#sumWrap').innerHTML=`
+    <div class="card" style="padding:12px 14px">
+      <div class="row" style="margin-bottom:0">
+        <select id="sumSt">
+          <option value="">Semua Status</option>
+          <option value="Serviceable">Serviceable</option>
+          <option value="Unserviceable">Un-Serviceable</option>
+          <option value="Scrap">Scrap/Condemned</option>
+        </select>
+        <button type="button" class="s" id="sumRf" title="Muat Ulang Data">${ICO.refresh}</button>
+        <button type="button" class="ex" id="sumExp">${ICO.download}<span>Export</span></button>
+      </div>
+    </div>
+    <div id="sumBody"></div>`;
+
+  const renderSum=()=>{
+    const baseParts=filterBySummaryScope(parts);
+    const stFilter=$('#sumSt').value;
+    const matchStFilter=p=>!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status)));
+    const filtered=baseParts.filter(matchStFilter);
+
+    const chkOutList=filtered.filter(p=>p.chk==='CHECK-OUT');
+    const chkOutCount=chkOutList.length;
+    const chkOutSvc=chkOutList.filter(p=>isServSt(p.status)).length;
+    const chkOutUnsvc=chkOutCount-chkOutSvc;
+
+    // Total Part aktif dikurangi item berstatus CHECK-OUT
+    const total=Math.max(0, filtered.length - chkOutCount);
+    const serv=filtered.filter(p=>isServSt(p.status)).length;
+    const unserv=filtered.filter(p=>isUnservSt(p.status)).length;
+    const pctServ=filtered.length?Math.round((serv/filtered.length)*100):0;
+    const pctUnserv=filtered.length?Math.round((unserv/filtered.length)*100):0;
+    const pctScrapScope=baseParts.length?Math.round((totalScrapInScope/baseParts.length)*100):0;
+
+    // Removal > 3 Hari HANYA untuk item Un-Serviceable
+    const over3List=filtered.filter(p=>{
+      if(!isUnservSt(p.status))return false;
+      const age=getRemovedAgeDays(p.rdate,p.cat);
+      return age!==null && age>3;
+    });
+    const over3Count=over3List.length;
+
+    const instList=filtered.filter(p=>p.chk==='INSTALLED');
+    const instCount=instList.length;
+    const pctInst=filtered.length?Math.round((instCount/filtered.length)*100):0;
+
+    const groupBy=(fn)=>{
+      const map=new Map();
+      filtered.forEach(p=>{
+        const key=fn(p)||'TIDAK DIKETAHUI';
+        if(!map.has(key))map.set(key,{name:key,ok:0,un:0,sc:0,tot:0});
+        const g=map.get(key);
+        if(isServSt(p.status))g.ok++;
+        else if(isScrapSt(p.status))g.sc++;
+        else g.un++;
+        g.tot++;
+      });
+      return Array.from(map.values()).sort((a,b)=>b.tot-a.tot);
+    };
+
+    const renderGroup=(items,filterType)=>items.length
+      ? items.map(g=>{
+          const pct=g.tot?Math.round((g.ok/g.tot)*100):0;
+          return `
+            <div class="sum-row" style="cursor:pointer" data-ftype="${filterType}" data-fval="${esc(g.name)}">
+              <div class="sum-head">
+                <span class="sum-name">${esc(g.name)}</span>
+                <div class="sum-pills">
+                  ${g.ok>0?`<span class="pill-ok">${g.ok} SVC</span>`:''}
+                  ${g.un>0?`<span class="pill-un">${g.un} UNSVC</span>`:''}
+                  ${g.sc>0?`<span class="pill-scrap">${g.sc} SCRAP</span>`:''}
+                  <span class="pill-tot">${g.tot}</span>
+                </div>
+              </div>
+              <div class="prog-bar" title="Serviceable ${pct}%">
+                <div class="prog-ok" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+        }).join('')
+      : '<small style="color:var(--muted)">Tidak ada data untuk filter ini.</small>';
+
+    const groupAcByChk=(chkTarget)=>{
+      const acTotMap=new Map();
+      filtered.forEach(p=>{
+        const key=String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI';
+        acTotMap.set(key,(acTotMap.get(key)||0)+1);
+      });
+      const map=new Map();
+      filtered.filter(p=>p.chk===chkTarget).forEach(p=>{
+        const key=String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI';
+        if(!map.has(key))map.set(key,{name:key,ok:0,un:0,count:0,acTot:acTotMap.get(key)||0});
+        const g=map.get(key);
+        if(isServSt(p.status))g.ok++;else g.un++;
+        g.count++;
+      });
+      return Array.from(map.values()).sort((a,b)=>b.count-a.count);
+    };
+
+    const renderChkAcGroup=(items,chkTarget)=>items.length
+      ? items.map(g=>{
+          const pctAc=g.acTot?Math.round((g.count/g.acTot)*100):0;
+          const isInst=chkTarget==='INSTALLED';
+          return `
+            <div class="sum-row" style="cursor:pointer" data-ftype="chk_ac" data-chk="${chkTarget}" data-fval="${esc(g.name)}">
+              <div class="sum-head">
+                <span class="sum-name">${esc(g.name)}</span>
+                <div class="sum-pills">
+                  ${stFilter!=='Unserviceable'?`<span class="pill-ok">${g.ok} SVC</span>`:''}
+                  ${stFilter!=='Serviceable'?`<span class="pill-un">${g.un} UNSVC</span>`:''}
+                  <span class="${isInst?'pill-inst':'pill-out'}">${g.count}/${g.acTot} (${pctAc}%)</span>
+                </div>
+              </div>
+              <div class="prog-bar chk-bar" title="${chkTarget}: ${g.count} dari ${g.acTot} part (${pctAc}%)">
+                <div class="${isInst?'prog-inst':'prog-out'}" style="width:${pctAc}%"></div>
+              </div>
+            </div>`;
+        }).join('')
+      : `<small style="color:var(--muted)">Belum ada part berstatus ${chkTarget}.</small>`;
+
+    const byLoc=groupBy(p=>String(p.loc||'').trim().toUpperCase());
+    const byAc=groupBy(p=>String(p.ac||'').trim().toUpperCase());
+    const byDisc=groupBy(p=>String(p.disc||'').trim().toUpperCase()||'TANPA DISCREPANCY');
+    const chkOutByAc=groupAcByChk('CHECK-OUT');
+    const instByAc=groupAcByChk('INSTALLED');
+
+    $('#sumBody').innerHTML=`
+      <div class="kpi-grid kpi-6">
+        <div class="kpi-card">
+          <div class="kpi-lbl" title="Total Part On-Hand (Total ${filtered.length} dikurangi ${chkOutCount} Check-Out)">Total Part</div>
+          <div class="kpi-val">${total}</div>
+          <div class="kpi-sub">${byLoc.length} Lokasi | ${byAc.length} A/C${chkOutCount>0?` (-${chkOutCount} Out)`:''}</div>
+        </div>
+        <div class="kpi-card ok">
+          <div class="kpi-lbl">Serviceable</div>
+          <div class="kpi-val">${serv}</div>
+          <div class="kpi-sub">${pctServ}% dari populasi</div>
+        </div>
+        <div class="kpi-card un">
+          <div class="kpi-lbl" title="Un-Serviceable">Unserviceable</div>
+          <div class="kpi-val">${unserv}</div>
+          <div class="kpi-sub">${pctUnserv}% dari populasi</div>
+        </div>
+        <div class="kpi-card orange" id="kpiOver3Card" style="cursor:pointer" title="Klik untuk melihat daftar part Unserviceable Removal > 3 hari">
+          <div class="kpi-lbl" title="Unserviceable Removed > 3 Hari">Removal &gt; 3 Hari</div>
+          <div class="kpi-val">${over3Count}</div>
+          <div class="kpi-sub">Khusus Unserviceable &bull; Lihat &rsaquo;</div>
+        </div>
+        <div class="kpi-card warn" id="kpiChkOutCard" style="cursor:pointer" title="Klik untuk melihat daftar part Check-Out">
+          <div class="kpi-lbl" title="Part sedang Check-Out (belum Check-In)">Check-Out</div>
+          <div class="kpi-val">${chkOutCount}</div>
+          <div class="kpi-sub">${chkOutSvc} SVC | ${chkOutUnsvc} UNSVC &bull; Lihat &rsaquo;</div>
+        </div>
+        <div class="kpi-card inst" id="kpiInstCard" style="cursor:pointer" title="Klik untuk melihat daftar part Installed">
+          <div class="kpi-lbl">Installed</div>
+          <div class="kpi-val">${instCount}</div>
+          <div class="kpi-sub">${pctInst}% dari populasi (${instCount}/${filtered.length})</div>
+        </div>
+      </div>
+      <div class="scrap-strip" id="scrapBannerBtn" role="button" tabindex="0" title="Buka Sub-Menu Detail Item Scrap/Condemned">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <span class="badge scrap" style="font-size:12px;padding:4px 11px">SCRAP / CONDEMNED</span>
+          <div style="font-size:12.5px;color:#7f1d1d;line-height:1.35">
+            <b>Customer Approved Scrap / Condemned</b> &bull; ${pctScrapScope}% dari populasi ${esc(getHangarScopeLabel())}${sumAcFilter?` (${esc(sumAcFilter)})`:''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+          <span style="font-size:20px;font-weight:800;color:var(--red-text);font-variant-numeric:tabular-nums">${totalScrapInScope} <small style="font-size:12px;font-weight:700">Part</small></span>
+          <span style="font-size:12px;font-weight:700;color:var(--red-text);background:#fff;padding:5px 10px;border-radius:8px;border:1px solid #fecaca">Detail Scrap &rsaquo;</span>
+        </div>
+      </div>
+      <div class="card">
+        <h4><span>Ringkasan per Current Location</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik baris untuk filter</span></h4>
+        ${renderGroup(byLoc,'loc')}
+      </div>
+      <div class="card">
+        <h4><span>Ringkasan per A/C Reg / NHA</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik baris untuk filter</span></h4>
+        ${renderGroup(byAc,'ac')}
+      </div>
+      <div class="card">
+        <h4><span>Check-Out per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik baris untuk filter</span></h4>
+        ${renderChkAcGroup(chkOutByAc,'CHECK-OUT')}
+      </div>
+      <div class="card">
+        <h4><span>Installed per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik baris untuk filter</span></h4>
+        ${renderChkAcGroup(instByAc,'INSTALLED')}
+      </div>
+      <div class="card">
+        <h4><span>Ringkasan per Discrepancy (8)</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk rincian</span></h4>
+        ${renderGroup(byDisc,'disc')}
+      </div>`;
+
+    $('#scrapBannerBtn').onclick=()=>{
+      sumSub='scrap';
+      sumView();
+    };
+    $('#kpiOver3Card').onclick=()=>{
+      over3Chk=[];
+      sumSub='over3';
+      sumView();
+    };
+    $('#kpiChkOutCard').onclick=()=>{
+      listStatus=stFilter||'';
+      listChk='CHECK-OUT';
+      listQuery=sumAcFilter||'';
+      go('list');
+    };
+    $('#kpiInstCard').onclick=()=>{
+      listStatus=stFilter||'';
+      listChk='INSTALLED';
+      listQuery=sumAcFilter||'';
+      go('list');
+    };
+  };
+
+  const openDiscDetailModal=(discName)=>{
+    const curHangar=getEffectiveHangarScope();
+    const baseParts=filterBySummaryScope(parts);
+    const stFilter=$('#sumSt').value;
+    const matched=baseParts.filter(p=>{
+      const dVal=String(p.disc||'').trim().toUpperCase()||'TANPA DISCREPANCY';
+      return dVal===discName && (!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status))));
+    });
+
+    const totalD=matched.length;
+    const okD=matched.filter(p=>isOk(p.status)).length;
+    const unD=totalD-okD;
+    let curDiscMode='loc';
+
+    modal(`
+      <h3 style="margin-bottom:6px">Rincian Discrepancy (8)</h3>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:9px;padding:10px 12px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:2px">${esc(getHangarScopeLabel(curHangar))}${sumAcFilter?' &bull; '+esc(sumAcFilter):''}</div>
+        <div style="font-weight:700;color:var(--navy);font-size:13.5px;word-break:break-word">${esc(discName)}</div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill-tot">Total: ${totalD}</span>
+          <span class="pill-ok">${okD} SVC</span>
+          <span class="pill-un">${unD} UNSVC</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted)">KELOMPOKKAN:</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto">
+          <div class="view-toggle" role="group">
+            <button type="button" id="discByLoc" class="active" style="padding:5px 9px;font-size:11.5px">Location</button>
+            <button type="button" id="discByAc" style="padding:5px 9px;font-size:11.5px">A/C Reg</button>
+          </div>
+          <button type="button" class="ex" id="btnDiscExpXlsx" title="Export Excel sesuai urutan aktif" style="padding:5px 8px;font-size:11.5px;gap:4px">
+            ${ICO.fileSheet}<span>Excel</span>
+          </button>
+          <button type="button" class="p" id="btnDiscExpPdf" title="Export PDF sesuai urutan aktif" style="width:auto;padding:5px 8px;font-size:11.5px;gap:4px">
+            ${ICO.filePdf}<span>PDF</span>
+          </button>
+        </div>
+      </div>
+      <div id="discBreakdown"></div>
+    `);
+
+    const getGroupedDisc=(mode)=>{
+      const map=new Map();
+      matched.forEach(p=>{
+        const key=mode==='loc'
+          ? (String(p.loc||'').trim().toUpperCase()||'TIDAK DIKETAHUI')
+          : (String(p.ac||'').trim().toUpperCase()||'TIDAK DIKETAHUI');
+        if(!map.has(key))map.set(key,{name:key,ok:0,un:0,items:[]});
+        const g=map.get(key);
+        if(isOk(p.status))g.ok++;else g.un++;
+        g.items.push(p);
+      });
+      return Array.from(map.values()).sort((a,b)=>{
+        const diff=b.items.length-a.items.length;
+        return diff!==0 ? diff : a.name.localeCompare(b.name);
+      });
+    };
+
+    const renderBreakdown=(mode)=>{
+      curDiscMode=mode;
+      const groups=getGroupedDisc(mode);
+
+      $('#discBreakdown').innerHTML=groups.length
+        ? groups.map(g=>{
+            const pct=g.items.length?Math.round((g.ok/g.items.length)*100):0;
+            return `
+              <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff">
+                <div class="sum-head">
+                  <span class="sum-name">${esc(g.name)}</span>
+                  <div class="sum-pills">
+                    <span class="pill-ok">${g.ok} SVC</span>
+                    <span class="pill-un">${g.un} UNSVC</span>
+                    <span class="pill-tot">${g.items.length}</span>
+                  </div>
+                </div>
+                <div class="prog-bar" style="margin-bottom:8px">
+                  <div class="prog-ok" style="width:${pct}%"></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:5px">
+                  ${g.items.map(item=>`
+                    <div class="disc-part-row" data-bc="${esc(item.bc)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:7px;background:${isOk(item.status)?'#f2fbf5':'#fff5f5'};border:1px solid ${isOk(item.status)?'#bbf7d0':'#fecaca'};cursor:pointer;font-size:12px">
+                      <div style="min-width:0">
+                        <b style="color:var(--navy)">${esc(item.bc)}</b>
+                        <span style="color:#334155"> &bull; ${esc(item.desc)||'-'}</span>
+                        <div style="color:var(--muted);font-size:11px">PN: ${esc(item.pn)||'-'} | ${mode==='loc'?'A/C: '+(esc(item.ac)||'-'):'Loc: '+(esc(item.loc)||'-')}</div>
+                      </div>
+                      <span class="badge ${getStatusBadgeCls(item.status)}" style="font-size:10.5px;padding:2px 8px">${getStatusShort(item.status)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>`;
+          }).join('')
+        : '<small style="color:var(--muted)">Tidak ada rincian data.</small>';
+
+      $('#discBreakdown').onclick=ev=>{
+        const itemRow=ev.target.closest('.disc-part-row[data-bc]');
+        if(!itemRow)return;
+        const targetBc=itemRow.dataset.bc;
+        closeM();
+        detail(targetBc);
       };
+    };
+
+    const triggerDiscExport=fmt=>run(async()=>{
+      const groups=getGroupedDisc(curDiscMode);
+      const sortedBcs=groups.flatMap(g=>g.items.map(item=>item.bc));
+      if(!sortedBcs.length)throw new Error('Tidak ada data rincian untuk diexport');
+      const hangarTag=curHangar!=='ALL'?getHangarScopeLabel(curHangar).toUpperCase():'';
+      const modeLabel=curDiscMode==='loc'?'BY LOCATION':'BY A/C REG';
+      const stLabel=stFilter ? (stFilter==='Serviceable'?'SERVICEABLE':(stFilter==='Scrap'?'SCRAP/CONDEMNED':'UN-SERVICEABLE')) : '';
+      const exportLabel=[hangarTag, sumAcFilter, 'DISCREPANCY: '+discName, stLabel, modeLabel].filter(Boolean).join(' - ').toUpperCase();
+      const res=await api('export',{
+        loc:'SELECTED',
+        fmt,
+        bcs:sortedBcs,
+        label:exportLabel,
+        sortBy:curDiscMode
+      });
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      toast('File '+res.fileName+' berhasil diunduh');
+    });
+
+    renderBreakdown('loc');
+    $('#discByLoc').onclick=()=>{
+      $('#discByLoc').classList.add('active');
+      $('#discByAc').classList.remove('active');
+      renderBreakdown('loc');
+    };
+    $('#discByAc').onclick=()=>{
+      $('#discByAc').classList.add('active');
+      $('#discByLoc').classList.remove('active');
+      renderBreakdown('ac');
+    };
+    $('#btnDiscExpXlsx').onclick=()=>triggerDiscExport('xlsx');
+    $('#btnDiscExpPdf').onclick=()=>triggerDiscExport('pdf');
+  };
+
+  renderSum();
+  $('#sumSt').onchange=renderSum;
+  $('#sumRf').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#sumExp').onclick=()=>{
+    const curHangar=getEffectiveHangarScope();
+    const baseParts=filterBySummaryScope(parts);
+    const stFilter=$('#sumSt').value;
+    const filtered=baseParts.filter(p=>!stFilter || (stFilter==='Serviceable'?isServSt(p.status):(stFilter==='Scrap'?isScrapSt(p.status):isUnservSt(p.status))));
+    if(!filtered.length){
+      toast('Tidak ada data Summary yang sesuai filter untuk diexport');
+      return;
+    }
+    const labelParts=[
+      'SUMMARY',
+      getHangarScopeLabel(curHangar).toUpperCase(),
+      sumAcFilter,
+      stFilter ? (stFilter==='Serviceable'?'SERVICEABLE':(stFilter==='Scrap'?'SCRAP/CONDEMNED':'UN-SERVICEABLE')) : ''
+    ].filter(Boolean);
+    const filterLabel=labelParts.join(' - ');
+
+    modal(`
+      <h3>Export Laporan Summary</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+        Mengekspor <b>${filtered.length} part</b> sesuai cakupan <b>${esc(filterLabel)}</b> (Layout Landscape A4).
+      </p>
+      <label>Pilih Format Dokumen
+        <div class="fmt-grid">
+          <button type="button" class="ex" id="btnExpSumXlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpSumPdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+        </div>
+      </label>
+    `);
+    const triggerSumExport=fmt=>run(async()=>{
+      const payload=(curHangar==='ALL' && !stFilter && !sumAcFilter)
+        ? {loc:'ALL',fmt}
+        : {loc:'SELECTED',fmt,bcs:filtered.map(p=>p.bc),label:filterLabel};
+      const res=await api('export',payload);
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      closeM();
+      toast('File '+res.fileName+' berhasil diunduh');
+    });
+    $('#btnExpSumXlsx').onclick=()=>triggerSumExport('xlsx');
+    $('#btnExpSumPdf').onclick=()=>triggerSumExport('pdf');
+  };
+
+  $('#sumBody').onclick=e=>{
+    const row=e.target.closest('.sum-row[data-fval]');
+    if(!row)return;
+    const ftype=row.dataset.ftype;
+    const val=row.dataset.fval;
+    if(ftype==='disc'){
+      openDiscDetailModal(val);
+      return;
+    }
+    const stFilter=$('#sumSt').value;
+    listStatus=stFilter||'';
+    listChk=ftype==='chk_ac'?(row.dataset.chk||''):'';
+    listQuery=(val!=='TIDAK DIKETAHUI')?val:(sumAcFilter||'');
+    go('list');
+  };
+}
+
+function renderOver3View(){
+  // Removal > 3 Hari khusus item Unserviceable (menggunakan Date (11) atau fallback Created At)
+  const baseOver3=filterBySummaryScope(parts)
+    .filter(p=>isUnservSt(p.status))
+    .map(p=>({...p,_age:getRemovedAgeDays(p.rdate,p.cat),_effDate:getEffectiveRemovedRaw(p)}))
+    .filter(p=>p._age!==null && p._age>3)
+    .sort((a,b)=>b._age-a._age);
+
+  const locOpts=Array.from(new Set(baseOver3.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
+  if(over3Loc && !locOpts.includes(over3Loc))over3Loc='';
+
+  $('#sumWrap').innerHTML=`
+    <div class="card">
+      <div style="font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:10px">
+        Menampilkan khusus item <b>Un-Serviceable</b> dengan durasi removal &gt; 3 hari (dihitung dari <b>Date (11)</b> atau <b>Created At</b> jika Date (11) kosong).
+      </div>
+      <div class="row">
+        <input id="qOver3" placeholder="CARI BARCODE / PN / SN / DESC / A/C / LOKASI" type="search" value="${esc(over3Query)}">
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <select id="fsOver3Loc">
+          <option value="" ${over3Loc===''?'selected':''}>Semua Lokasi</option>
+          ${locOpts.map(l=>`<option value="${esc(l)}" ${over3Loc===l?'selected':''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="chip-group" id="fsOver3ChkGroup" role="group" aria-label="Filter Multi Check Status">
+        <span class="chip-lbl">Check Status:</span>
+        ${[
+          ['AVAIL','Avail'],
+          ['CHECK-IN','Check-In'],
+          ['CHECK-OUT','Check-Out'],
+          ['INSTALLED','Installed']
+        ].map(([val,lbl])=>`
+          <button type="button" class="fchip ${over3Chk.includes(val)?'on':''}" data-val="${val}">
+            ${over3Chk.includes(val)?ICO.check:''}<span>${lbl}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="row">
+        <button class="d" id="rstOver3" type="button" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class="s" id="rfOver3" type="button" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id="cntOver3" style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan Aging">
+            <button type="button" id="over3Cards" class="${over3Mode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="over3Table" class="${over3Mode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+          </div>
+          <button type="button" class="ex" id="btnExportOver3" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="over3Ls"></div>`;
+
+  let over3Page=1;
+  const getFiltered=()=>{
+    over3Query=$('#qOver3').value;
+    over3Loc=$('#fsOver3Loc').value;
+    const q=over3Query.toLowerCase();
+    return baseOver3.filter(p=>{
+      const partChk=p.chk||'AVAIL';
+      return (!over3Chk.length || over3Chk.includes(partChk)) &&
+        (!over3Loc || String(p.loc||'').trim().toUpperCase()===over3Loc) &&
+        (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p._effDate,p.disc].join(' ').toLowerCase().includes(q));
+    });
+  };
+  const drawOver3=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(over3Page>totalPages)over3Page=totalPages;
+    const startIdx=(over3Page-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
+
+    $('#cntOver3').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} part (> 3 hari)`
+      : '0 part (> 3 hari)';
+
+    const box=$('#over3Ls');
+    if(!total){
+      box.classList.remove('cards-grid');
+      box.innerHTML='<div class="card ctr">Tidak ada part Un-Serviceable &gt; 3 hari yang sesuai filter.</div>';
+      return;
+    }
+
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="over3PgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="over3PgPrev" ${over3Page<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${over3Page} / ${totalPages}</span>
+          <button type="button" class="s" id="over3PgNext" ${over3Page>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
+
+    box.classList.toggle('cards-grid', over3Mode==='cards');
+    if(over3Mode==='table'){
+      box.innerHTML=`
+        <div class="tbl-wrap">
+          <table class="part-tbl">
+            <thead>
+              <tr>
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Description</th>
+                <th>Part Number</th>
+                <th>Serial Number</th>
+                <th>Lokasi</th>
+                <th>Removed / Created</th>
+                <th>Durasi</th>
+                <th>Status</th>
+                <th>Discrepancies</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paged.map(p=>`
+                <tr class="row-item row-un" data-bc="${esc(p.bc)}">
+                  <td><b>${esc(p.bc)}</b></td>
+                  <td>${esc(p.ac)||'-'}</td>
+                  <td>${esc(p.desc)||'-'}</td>
+                  <td>${esc(p.pn)||'-'}</td>
+                  <td>${esc(p.sn)||'-'}</td>
+                  <td>${esc(p.loc)||'-'}</td>
+                  <td style="white-space:nowrap">${esc(fmtDateEn(p._effDate))||'-'}</td>
+                  <td><span class="age-pill">${p._age} Hari</span></td>
+                  <td>
+                    <span class="badge">Un-Serviceable</span>
+                    ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}" style="margin-left:4px">${esc(p.chk)}</span>`:''}
+                  </td>
+                  <td>${esc(p.disc)||'-'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>${pgHtml}`;
+    }else{
+      box.innerHTML=paged.map(p=>`
+        <div class="item" data-bc="${esc(p.bc)}">
+          <div class=row>
+            <b>${esc(p.bc)}</b>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+              <span class="age-pill">${p._age} Hari</span>
+              ${p.chk?`<span class="badge ${p.chk==='CHECK-OUT'?'chk-out':(p.chk==='INSTALLED'?'chk-inst':'chk-in')}">${esc(p.chk)}</span>`:''}
+              <span class="badge">Un-Serviceable</span>
+            </div>
+          </div>
+          <div>${esc(p.desc)||'-'}</div>
+          <small>
+            <span>A/C: ${esc(p.ac)||'-'} | PN ${esc(p.pn)||'-'} | Lokasi: ${esc(p.loc)||'-'} | Removed: ${esc(fmtDateEn(p._effDate))||'-'}</span>
+            ${p.photo?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
+          </small>
+        </div>`).join('')+pgHtml;
+    }
+
+    $('#over3PgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      over3Page=1;
+      drawOver3();
+    };
+    $('#over3PgPrev').onclick=()=>{if(over3Page>1){over3Page--;drawOver3();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#over3PgNext').onclick=()=>{if(over3Page<totalPages){over3Page++;drawOver3();window.scrollTo({top:0,behavior:'smooth'})}};
+  };
+
+  drawOver3();
+  let searchTimer=null;
+  $('#qOver3').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{over3Page=1;drawOver3()},120);
+  };
+  const syncChkChips=()=>{
+    $('#fsOver3ChkGroup').querySelectorAll('.fchip').forEach(btn=>{
+      const val=btn.dataset.val;
+      const active=over3Chk.includes(val);
+      btn.classList.toggle('on', active);
+      const lbl=btn.querySelector('span').textContent;
+      btn.innerHTML=(active?ICO.check:'')+`<span>${esc(lbl)}</span>`;
     });
   };
 
-  renderDash();
-  $('#dPeriod').onchange = e => { periodMode = e.target.value; renderDash(); };
-  $('#dUnitFilter').onchange = e => { selectedUnit = e.target.value; renderDash(); };
-  $('#dKatDetail').onchange = e => { selectedKatDetail = e.target.value; renderDash(); };
-  $('#btnToggleInsp').onclick = () => { showAllInspector = !showAllInspector; renderDash(); };
-  $('#btnToggleResp').onclick = () => { showAllResponder = !showAllResponder; renderDash(); };
+  $('#fsOver3ChkGroup').onclick=e=>{
+    const btn=e.target.closest('.fchip');
+    if(!btn)return;
+    const val=btn.dataset.val;
+    if(over3Chk.includes(val))over3Chk=over3Chk.filter(x=>x!==val);
+    else over3Chk.push(val);
+    syncChkChips();
+    over3Page=1;
+    drawOver3();
+  };
 
-  if ($('#dashPpt')) {
-    $('#dashPpt').onclick = () => run(async () => {
-      const pSel = $('#dPeriod');
-      const periodLabel = pSel && pSel.options[pSel.selectedIndex] ? pSel.options[pSel.selectedIndex].text : 'SEMUA DATA';
-      toast('Menyusun Executive Summary dengan Gemini 3.5 Flash...');
-      const res = await api('generate_ppt', {
-        ids: lastFilteredRows.map(x => x.id),
-        periodLabel
+  $('#fsOver3Loc').onchange=()=>{over3Page=1;drawOver3()};
+
+  $('#over3Cards').onclick=()=>{
+    over3Mode='cards';localStorage.setItem('over3Mode','cards');
+    $('#over3Cards').classList.add('active');$('#over3Table').classList.remove('active');
+    drawOver3();
+  };
+  $('#over3Table').onclick=()=>{
+    over3Mode='table';localStorage.setItem('over3Mode','table');
+    $('#over3Table').classList.add('active');$('#over3Cards').classList.remove('active');
+    drawOver3();
+  };
+  $('#rstOver3').onclick=()=>{
+    over3Query='';
+    over3Chk=[];
+    over3Loc='';
+    $('#qOver3').value='';
+    $('#fsOver3Loc').value='';
+    syncChkChips();
+    over3Page=1;
+    drawOver3();
+  };
+  $('#rfOver3').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#over3Ls').onclick=e=>{
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc);
+  };
+
+  $('#btnExportOver3').onclick=()=>{
+    const filtered=getFiltered();
+    if(!filtered.length){
+      toast('Tidak ada data Removal > 3 hari yang sesuai filter untuk diexport');
+      return;
+    }
+    const curHangar=getEffectiveHangarScope();
+    const labelParts=[
+      curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
+      sumAcFilter,
+      'REMOVAL > 3 HARI (UNSERVICEABLE)',
+      over3Chk.length ? over3Chk.join('+') : '',
+      over3Loc,
+      over3Query.trim()
+    ].filter(Boolean);
+    const filterLabel=labelParts.join(' - ').toUpperCase();
+
+    modal(`
+      <h3>Export Part Removal &gt; 3 Hari</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+        Mengekspor <b>${filtered.length} part</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
+      </p>
+      <label>Pilih Format Dokumen
+        <div class="fmt-grid">
+          <button type="button" class="ex" id="btnExpOver3Xlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpOver3Pdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+        </div>
+      </label>
+    `);
+    const triggerOver3Export=fmt=>run(async()=>{
+      const res=await api('export',{
+        loc:'SELECTED',
+        fmt,
+        bcs:filtered.map(p=>p.bc),
+        label:filterLabel
       });
-      const bin = atob(res.base64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: res.mimeType }));
-      a.download = res.fileName;
-      a.click();
-      toast('File ' + res.fileName + ' berhasil diunduh');
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      closeM();
+      toast('File '+res.fileName+' berhasil diunduh');
     });
-  }
-
-  $('#dashXlsx').onclick = () => promptExportModal('xlsx', lastFilteredRows.map(x => x.id), state.findings.length);
-  $('#dashPdf').onclick = () => promptExportModal('pdf', lastFilteredRows.map(x => x.id), state.findings.length);
+    $('#btnExpOver3Xlsx').onclick=()=>triggerOver3Export('xlsx');
+    $('#btnExpOver3Pdf').onclick=()=>triggerOver3Export('pdf');
+  };
 }
 
+function renderScrapView(){
+  const curHangar=getEffectiveHangarScope();
+  const baseScopeParts=filterBySummaryScope(parts);
+  const baseScrap=baseScopeParts.filter(p=>isScrapSt(p.status));
 
+  const locOpts=Array.from(new Set(baseScrap.map(p=>String(p.loc||'').trim().toUpperCase()).filter(Boolean))).sort();
+  const ownerOpts=Array.from(new Set(baseScrap.map(p=>String(p.owner||'').trim().toUpperCase()).filter(Boolean))).sort();
 
-// ----------------------------------------------------------------------------
-// ADMIN PANEL: MANAJEMEN & APPROVAL AKUN BARU (POP-UP MODAL)
-// ----------------------------------------------------------------------------
-function adminView() {
-  if (!me || me.r !== 'admin') {
-    toast('Khusus Administrator');
-    go('dash');
-    return;
-  }
-  run(async () => {
-    const users = await api('users');
-    const pendingCount = users.filter(u => u.st === 'pending').length;
+  if(scrapLoc && !locOpts.includes(scrapLoc))scrapLoc='';
+  if(scrapOwner && !ownerOpts.includes(scrapOwner))scrapOwner='';
 
-    app.innerHTML = `
-      <div class="card">
-        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-          <div>
-            <h3 style="margin:0">Manajemen &amp; Persetujuan Akun</h3>
-            <small style="color:var(--muted)">Kelola akses pengguna, persetujuan pendaftaran, dan akun baru</small>
+  const totScrap=baseScrap.length;
+  const totQty=baseScrap.reduce((acc,p)=>acc+(parseInt(String(p.qty||'1').replace(/\D/g,''),10)||1),0);
+  const withEvidence=baseScrap.filter(p=>Boolean(p.scphoto)).length;
+  const withoutEvidence=totScrap-withEvidence;
+  const pctOfScope=baseScopeParts.length?Math.round((totScrap/baseScopeParts.length)*100):0;
+
+  const groupScrapBy=(fn)=>{
+    const map=new Map();
+    baseScrap.forEach(p=>{
+      const k=fn(p)||'TIDAK DIKETAHUI';
+      map.set(k,(map.get(k)||0)+1);
+    });
+    return Array.from(map.entries()).map(([name,cnt])=>({name,cnt})).sort((a,b)=>b.cnt-a.cnt);
+  };
+  const scrapByAc=groupScrapBy(p=>String(p.ac||'').trim().toUpperCase());
+  const scrapByOwner=groupScrapBy(p=>String(p.owner||'').trim().toUpperCase());
+  const scrapByLoc=groupScrapBy(p=>String(p.loc||'').trim().toUpperCase());
+
+  $('#sumWrap').innerHTML=`
+    <div class="kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px">
+      <div class="kpi-card scrap">
+        <div class="kpi-lbl">Total Scrap/Condemned</div>
+        <div class="kpi-val">${totScrap} <small style="font-size:12px;font-weight:600;color:var(--muted)">(${totQty} Qty)</small></div>
+        <div class="kpi-sub">${pctOfScope}% dari ${baseScopeParts.length} part (${esc(getHangarScopeLabel(curHangar))}${sumAcFilter?' &bull; '+esc(sumAcFilter):''})</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Evidence Foto Tag</div>
+        <div class="kpi-val">${withEvidence} <small style="font-size:12px;font-weight:600;color:var(--muted)">/ ${totScrap}</small></div>
+        <div class="kpi-sub">${withEvidence} berfoto tag &bull; ${withoutEvidence} tanpa foto</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Sebaran A/C &amp; Customer</div>
+        <div class="kpi-val">${scrapByAc.length} <small style="font-size:12px;font-weight:600;color:var(--muted)">A/C</small></div>
+        <div class="kpi-sub">${scrapByOwner.length} Owner &bull; ${scrapByLoc.length} Lokasi</div>
+      </div>
+      <div class="kpi-card scrap">
+        <div class="kpi-lbl">A/C Terbanyak Scrap</div>
+        <div class="kpi-val" style="font-size:17px">${scrapByAc[0]?esc(scrapByAc[0].name):'-'}</div>
+        <div class="kpi-sub">${scrapByAc[0]?scrapByAc[0].cnt+' item scrap/condemned':'Belum ada item scrap'}</div>
+      </div>
+    </div>
+
+    ${totScrap>0 ? `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px">
+        <div class="card" style="margin-bottom:0">
+          <h4><span>Scrap/Condemned per A/C Reg</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          ${scrapByAc.map(g=>{
+            const pct=Math.round((g.cnt/totScrap)*100);
+            return `
+              <div class="sum-row scrap-quick-filter" data-ftype="ac" data-fval="${esc(g.name)}" style="cursor:pointer">
+                <div class="sum-head">
+                  <span class="sum-name">${esc(g.name)}</span>
+                  <div class="sum-pills"><span class="pill-scrap">${g.cnt} SCRAP (${pct}%)</span></div>
+                </div>
+                <div class="prog-bar" style="background:#fee2e2"><div style="background:var(--red);height:100%;width:${pct}%"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h4><span>Scrap/Condemned per Owner</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;font-weight:500">Klik untuk filter</span></h4>
+          ${scrapByOwner.map(g=>{
+            const pct=Math.round((g.cnt/totScrap)*100);
+            return `
+              <div class="sum-row scrap-quick-filter" data-ftype="owner" data-fval="${esc(g.name)}" style="cursor:pointer">
+                <div class="sum-head">
+                  <span class="sum-name">${esc(g.name)}</span>
+                  <div class="sum-pills"><span class="pill-scrap">${g.cnt} SCRAP (${pct}%)</span></div>
+                </div>
+                <div class="prog-bar" style="background:#fee2e2"><div style="background:var(--red);height:100%;width:${pct}%"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="card">
+      <div class="row">
+        <input id="qScrap" placeholder="CARI BARCODE / PN / SN / AUTHORIZED BY / REASON" type="search" value="${esc(scrapQuery)}">
+      </div>
+      <div class="row" style="flex-wrap:wrap">
+        <select id="fsScrapOwner">
+          <option value="" ${scrapOwner===''?'selected':''}>Semua Owner</option>
+          ${ownerOpts.map(o=>`<option value="${esc(o)}" ${scrapOwner===o?'selected':''}>${esc(o)}</option>`).join('')}
+        </select>
+        <select id="fsScrapLoc">
+          <option value="" ${scrapLoc===''?'selected':''}>Semua Lokasi</option>
+          ${locOpts.map(l=>`<option value="${esc(l)}" ${scrapLoc===l?'selected':''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="row">
+        <button class="d" id="rstScrap" type="button" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
+        <button class="s" id="rfScrap" type="button" style="flex:1">${ICO.refresh}<span>Muat ulang</span></button>
+      </div>
+      <div class="list-meta" style="gap:6px">
+        <small id="cntScrap" style="white-space:nowrap"></small>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+          <div class="view-toggle" role="group" aria-label="Mode Tampilan Scrap">
+            <button type="button" id="scrapCards" class="${scrapMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+            <button type="button" id="scrapTable" class="${scrapMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
           </div>
-          <div class="row" style="margin:0;align-items:center">
-            ${pendingCount ? `<span class="pill pill-pending">${pendingCount} MENUNGGU ACC</span>` : ''}
-            <button type="button" class="p" id="btnOpenAddUser" style="width:auto">
-              ${ICO.plus}<span>Tambah Akun Baru</span>
+          <button type="button" class="ex" id="btnExportScrap" title="Export Excel / PDF" style="padding:5px 9px;font-size:11.5px;gap:4px;white-space:nowrap">
+            ${ICO.download}<span>Export</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="scrapLs"></div>`;
+
+  let scrapPage=1;
+  const getFiltered=()=>{
+    scrapQuery=$('#qScrap').value;
+    scrapOwner=$('#fsScrapOwner').value;
+    scrapLoc=$('#fsScrapLoc').value;
+    const q=scrapQuery.toLowerCase();
+    return baseScrap.filter(p=>
+      (!scrapOwner || String(p.owner||'').trim().toUpperCase()===scrapOwner) &&
+      (!scrapLoc || String(p.loc||'').trim().toUpperCase()===scrapLoc) &&
+      (!q || [p.bc,p.pn,p.sn,p.desc,p.loc,p.ac,p.owner,p.scref,p.scby,p.scdate,p.disc].join(' ').toLowerCase().includes(q))
+    );
+  };
+
+  const drawScrap=()=>{
+    const r=getFiltered();
+    const total=r.length;
+    const totalPages=Math.max(1,Math.ceil(total/pageSize));
+    if(scrapPage>totalPages)scrapPage=totalPages;
+    const startIdx=(scrapPage-1)*pageSize;
+    const paged=r.slice(startIdx,startIdx+pageSize);
+
+    $('#cntScrap').textContent=total
+      ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} item scrap/condemned`
+      : '0 item scrap/condemned';
+
+    const box=$('#scrapLs');
+    if(!total){
+      box.classList.remove('cards-grid');
+      box.innerHTML='<div class="card ctr">Tidak ada item berstatus Scrap/Condemned yang sesuai filter.</div>';
+      return;
+    }
+
+    const pgHtml=`
+      <div class="pg-bar">
+        <div class="pg-size">
+          <span>Tampilkan</span>
+          <select id="scrapPgSel">
+            ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="pg-ctrl">
+          <button type="button" class="s" id="scrapPgPrev" ${scrapPage<=1?'disabled':''}>&lsaquo; Prev</button>
+          <span class="pg-info">Hal ${scrapPage} / ${totalPages}</span>
+          <button type="button" class="s" id="scrapPgNext" ${scrapPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+        </div>
+      </div>`;
+
+    box.classList.toggle('cards-grid', scrapMode==='cards');
+    if(scrapMode==='table'){
+      box.innerHTML=`
+        <div class="tbl-wrap">
+          <table class="part-tbl">
+            <thead>
+              <tr>
+                <th>Barcode</th>
+                <th>A/C Reg</th>
+                <th>Owner</th>
+                <th>Description</th>
+                <th>Part Number</th>
+                <th>Serial Number</th>
+                <th>Lokasi</th>
+                <th>Authorized By (Customer)</th>
+                <th>Tgl Approval</th>
+                <th>Catatan / Reason</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paged.map(p=>`
+                <tr class="row-item row-scrap" data-bc="${esc(p.bc)}">
+                  <td><b>${esc(p.bc)}</b></td>
+                  <td>${esc(p.ac)||'-'}</td>
+                  <td>${esc(p.owner)||'-'}</td>
+                  <td>${esc(p.desc)||'-'}</td>
+                  <td>${esc(p.pn)||'-'}</td>
+                  <td>${esc(p.sn)||'-'}</td>
+                  <td>${esc(p.loc)||'-'}</td>
+                  <td><b style="color:var(--red-text)">${esc(p.scby)||'-'}</b></td>
+                  <td style="white-space:nowrap">${esc(fmtDateEn(p.scdate))||'-'}</td>
+                  <td>${esc(p.scref)||'-'}</td>
+                  <td>${p.scphoto?'<span class="badge ok" style="font-size:10.5px">Foto Tag</span>':'<span class="badge del" style="font-size:10.5px">-</span>'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>${pgHtml}`;
+    }else{
+      box.innerHTML=paged.map(p=>`
+        <div class="item scrap" data-bc="${esc(p.bc)}">
+          <div class=row>
+            <b>${esc(p.bc)}</b>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+              ${p.scphoto?`<span class="badge ok" style="font-size:10.5px">Foto Tag</span>`:''}
+              <span class="badge scrap">Scrap/Condemned</span>
+            </div>
+          </div>
+          <div>${esc(p.desc)||'-'}</div>
+          <div style="font-size:12px;color:#7f1d1d;background:#fff;border:1px solid #fecaca;border-radius:7px;padding:6px 8px;margin-bottom:6px">
+            <b>Authorized By:</b> ${esc(p.scby)||'-'} (${esc(fmtDateEn(p.scdate))||'-'})<br>
+            <b>Reason:</b> ${esc(p.scref)||'-'}
+          </div>
+          <small>
+            <span>A/C: ${esc(p.ac)||'-'} | Owner: ${esc(p.owner)||'-'} | PN ${esc(p.pn)||'-'} | Loc: ${esc(p.loc)||'-'}</span>
+            ${(p.scphoto||p.photo)?`<span class="has-photo">${ICO.imageSm}<span>Foto</span></span>`:''}
+          </small>
+        </div>`).join('')+pgHtml;
+    }
+
+    $('#scrapPgSel').onchange=e=>{
+      pageSize=+e.target.value;
+      localStorage.setItem('pageSize',String(pageSize));
+      scrapPage=1;
+      drawScrap();
+    };
+    $('#scrapPgPrev').onclick=()=>{if(scrapPage>1){scrapPage--;drawScrap();window.scrollTo({top:0,behavior:'smooth'})}};
+    $('#scrapPgNext').onclick=()=>{if(scrapPage<totalPages){scrapPage++;drawScrap();window.scrollTo({top:0,behavior:'smooth'})}};
+  };
+
+  drawScrap();
+  let searchTimer=null;
+  $('#qScrap').oninput=()=>{
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(()=>{scrapPage=1;drawScrap()},120);
+  };
+  $('#fsScrapOwner').onchange=()=>{scrapPage=1;drawScrap()};
+  $('#fsScrapLoc').onchange=()=>{scrapPage=1;drawScrap()};
+
+  $('#scrapCards').onclick=()=>{
+    scrapMode='cards';localStorage.setItem('scrapMode','cards');
+    $('#scrapCards').classList.add('active');$('#scrapTable').classList.remove('active');
+    drawScrap();
+  };
+  $('#scrapTable').onclick=()=>{
+    scrapMode='table';localStorage.setItem('scrapMode','table');
+    $('#scrapTable').classList.add('active');$('#scrapCards').classList.remove('active');
+    drawScrap();
+  };
+  $('#rstScrap').onclick=()=>{
+    scrapQuery='';
+    scrapOwner='';
+    scrapLoc='';
+    $('#qScrap').value='';
+    $('#fsScrapOwner').value='';
+    $('#fsScrapLoc').value='';
+    scrapPage=1;
+    drawScrap();
+  };
+  $('#rfScrap').onclick=()=>run(async()=>{await load();sumView();toast('Data diperbarui')});
+  $('#scrapLs').onclick=e=>{
+    const target=e.target.closest('.item, .row-item');
+    if(target)detail(target.dataset.bc);
+  };
+  $('#sumWrap').querySelectorAll('.scrap-quick-filter').forEach(el=>{
+    el.onclick=()=>{
+      const ft=el.dataset.ftype;
+      const fv=el.dataset.fval;
+      if(ft==='ac' && fv!=='TIDAK DIKETAHUI'){
+        sumAcFilter=fv;
+        sumView();
+        return;
+      }else if(ft==='owner' && fv!=='TIDAK DIKETAHUI'){
+        scrapOwner=fv;
+        $('#fsScrapOwner').value=fv;
+      }
+      scrapPage=1;
+      drawScrap();
+      $('#qScrap').scrollIntoView({behavior:'smooth',block:'center'});
+    };
+  });
+
+  $('#btnExportScrap').onclick=()=>{
+    const filtered=getFiltered();
+    if(!filtered.length){
+      toast('Tidak ada data Scrap/Condemned yang sesuai filter untuk diexport');
+      return;
+    }
+    const labelParts=[
+      curHangar!=='ALL' ? getHangarScopeLabel(curHangar).toUpperCase() : '',
+      sumAcFilter,
+      'SCRAP / CONDEMNED',
+      scrapOwner,
+      scrapLoc,
+      scrapQuery.trim()
+    ].filter(Boolean);
+    const filterLabel=labelParts.join(' - ').toUpperCase();
+
+    modal(`
+      <h3>Export Laporan Part Scrap/Condemned</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">
+        Mengekspor <b>${filtered.length} item scrap/condemned</b> sesuai filter aktif (<b>${esc(filterLabel)}</b>) dalam layout Landscape A4.
+      </p>
+      <label>Pilih Format Dokumen
+        <div class="fmt-grid">
+          <button type="button" class="ex" id="btnExpScrapXlsx">${ICO.fileSheet}<span>Excel (.xlsx)</span></button>
+          <button type="button" class="p" id="btnExpScrapPdf">${ICO.filePdf}<span>PDF (.pdf)</span></button>
+        </div>
+      </label>
+    `);
+    const triggerScrapExport=fmt=>run(async()=>{
+      const res=await api('export',{
+        loc:'SELECTED',
+        fmt,
+        bcs:filtered.map(p=>p.bc),
+        label:filterLabel
+      });
+      downloadBase64File(res.base64,res.fileName,res.mimeType);
+      closeM();
+      toast('File '+res.fileName+' berhasil diunduh');
+    });
+    $('#btnExpScrapXlsx').onclick=()=>triggerScrapExport('xlsx');
+    $('#btnExpScrapPdf').onclick=()=>triggerScrapExport('pdf');
+  };
+}
+
+function admView(){
+  app.classList.toggle('narrow-view', admSub==='users' || admSub==='email');
+  app.innerHTML=`
+    <div class="sub-tabs cols-3" role="tablist">
+      <button type="button" id="tabAdmUsers" class="${admSub==='users'?'active':''}">${ICO.user}<span>Pengguna</span></button>
+      <button type="button" id="tabAdmEmail" class="${admSub==='email'?'active':''}">${ICO.download}<span>Auto-Email</span></button>
+      <button type="button" id="tabAdmLogs" class="${admSub==='logs'?'active':''}">${ICO.trash}<span>Log Hapus</span></button>
+    </div>
+    <div id="admWrap"></div>`;
+
+  $('#tabAdmUsers').onclick=()=>{
+    if(admSub==='users')return;
+    admSub='users';
+    admView();
+  };
+  $('#tabAdmEmail').onclick=()=>{
+    if(admSub==='email')return;
+    admSub='email';
+    admView();
+  };
+  $('#tabAdmLogs').onclick=()=>{
+    if(admSub==='logs')return;
+    admSub='logs';
+    admView();
+  };
+
+  if(admSub==='email'){
+    run(async()=>{
+      const [cfg, initialLogs] = await Promise.all([
+        api('get_email_cfg'),
+        api('email_logs').catch(()=>[])
+      ]);
+      const isSuperAdmin = String((me && me.nip) || '').trim() === '583453';
+      let emLogs = Array.isArray(initialLogs) ? initialLogs : [];
+      let state = {
+        enabled: Boolean(cfg && cfg.enabled),
+        hour: (cfg && cfg.hour !== undefined) ? cfg.hour : 7,
+        daysMode: (cfg && cfg.daysMode) || 'DAILY',
+        to: Array.isArray(cfg && cfg.to) ? [...cfg.to] : [],
+        cc: Array.isArray(cfg && cfg.cc) ? [...cfg.cc] : [],
+        lastSent: (cfg && cfg.lastSent) || '-'
+      };
+
+      $('#admWrap').innerHTML=`
+        <div class="card">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <div>
+              <h3 style="margin:0 0 4px">Jadwal Auto-Email Report PIC</h3>
+              <small style="color:var(--muted);display:block">Kirim otomatis 4 laporan PDF &amp; Excel (H1/H3 DIRTY &amp; Unserviceable Removal &gt; 3 Hari).</small>
+            </div>
+            <span id="emLastBadge" class="badge chk-in" style="font-size:11px">Terakhir terkirim: ${esc(state.lastSent)}</span>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">
+            <label>Status Jadwal Otomatis
+              <select id="emEnabled">
+                <option value="false" ${!state.enabled?'selected':''}>NONAKTIF (Mati)</option>
+                <option value="true" ${state.enabled?'selected':''}>AKTIF (Kirim Otomatis)</option>
+              </select>
+            </label>
+            <div class="row" style="margin-bottom:0">
+              <label style="flex:1;margin-bottom:0">Jam Pengiriman (WIB)
+                <select id="emHour">
+                  ${Array.from({length:24},(_,h)=>`<option value="${h}" ${+state.hour===h?'selected':''}>${String(h).padStart(2,'0')}:00 - ${String((h+1)%24).padStart(2,'0')}:00 WIB</option>`).join('')}
+                </select>
+              </label>
+              <label style="flex:1;margin-bottom:0">Frekuensi Hari
+                <select id="emDays">
+                  <option value="DAILY" ${state.daysMode==='DAILY'?'selected':''}>Setiap Hari</option>
+                  <option value="WEEKDAYS" ${state.daysMode==='WEEKDAYS'?'selected':''}>Senin - Sabtu</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <h4><span>Penerima Email (TO &amp; CC)</span></h4>
+          <div class="row">
+            <select id="emType" style="flex:0 0 92px;font-weight:700;color:var(--navy)">
+              <option value="to">TO :</option>
+              <option value="cc">CC :</option>
+            </select>
+            <input id="emInput" type="email" placeholder="nama@gmf-aeroasia.co.id" autocomplete="off">
+            <button type="button" class="s" id="btnAddEm">${ICO.plusSm}<span>Tambah</span></button>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:6px">Daftar TO (<span id="cntEmTo">0</span>)</div>
+            <div id="listEmTo" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px">
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Daftar CC (<span id="cntEmCc">0</span>)</div>
+            <div id="listEmCc" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+
+          ${isSuperAdmin ? `
+            <div class="row" style="margin-bottom:8px">
+              <button type="button" class="s" id="btnTestEmSelf" style="width:100%;background:#f0fdf4;color:#15803d;border-color:#bbf7d0">
+                <span>Test Kirim Sekarang (ryandhika.putra@gmf-aeroasia.co.id)</span>
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="row" style="margin-bottom:0">
+            <button type="button" class="s" id="btnSendEmNow" style="flex:1;background:#fff7ed;color:#c2410c;border-color:#fed7aa">
+              <span>Kirim Sekarang</span>
+            </button>
+            <button type="button" class="p" id="btnSaveEm" style="flex:1;padding:10px 14px">
+              ${ICO.check}<span>Simpan Jadwal</span>
             </button>
           </div>
         </div>
 
-        <div class="search-bar" style="margin-bottom:0">
-          <input id="uSearch" placeholder="CARI NAMA, NIP, UNIT, ROLE, ATAU STATUS (AKTIF / PENDING)...">
-          <button type="button" class="s" id="uReset">Reset</button>
-        </div>
-      </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <h4 style="margin:0"><span>Log Aktivitas Auto-Email (<span id="cntEmLogs">${emLogs.length}</span>)</span></h4>
+            <button type="button" class="s" id="rfEmLogs" style="padding:5px 9px;font-size:11.5px">${ICO.refresh}<span>Muat ulang</span></button>
+          </div>
+          <div id="emLogBox"></div>
+        </div>`;
 
-      <div class="card">
-        <div id="adminUserList"></div>
-      </div>`;
-
-    const renderUsers = () => {
-      const q = $('#uSearch').value.trim().toUpperCase();
-
-      const filtered = users.filter(u => {
-        if (!q) return true;
-        const searchable = [u.n, u.nip, u.div, u.r, ROLE_LABELS[u.r] || '', u.st].join(' ').toUpperCase();
-        return q.split(/\s+/).every(term => searchable.includes(term));
-      });
-
-      if (!filtered.length) {
-        $('#adminUserList').innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0">Tidak ada pengguna sesuai filter.</div>';
-        return;
-      }
-
-      if (isDesktop()) {
-        $('#adminUserList').innerHTML = `
-          <div class="tbl-wrap" style="overflow-x:hidden">
-            <table class="data-tbl compact-tbl">
-              <colgroup>
-                <col style="width:92px">
-                <col style="width:28%">
-                <col style="width:86px">
-                <col style="width:24%">
-                <col style="width:130px">
-                <col style="width:124px">
-              </colgroup>
+      const renderEmailLogs=()=>{
+        $('#cntEmLogs').textContent=emLogs.length;
+        const box=$('#emLogBox');
+        if(!emLogs.length){
+          box.innerHTML='<small style="color:var(--muted)">Belum ada riwayat eksekusi Auto-Email.</small>';
+          return;
+        }
+        const sliceLogs=emLogs.slice(0,30);
+        box.innerHTML=`
+          <div class="tbl-wrap" style="max-height:320px;overflow:auto">
+            <table class="part-tbl" style="min-width:560px;font-size:11.5px">
               <thead>
                 <tr>
-                  <th>NIP</th>
-                  <th>Nama Lengkap</th>
-                  <th>Unit</th>
-                  <th>Role Akses</th>
-                  <th>Status</th>
-                  <th style="text-align:right">Aksi</th>
+                  <th>Waktu</th>
+                  <th>Aksi</th>
+                  <th>Eksekutor</th>
+                  <th>Jadwal</th>
+                  <th>Keterangan</th>
                 </tr>
               </thead>
               <tbody>
-                ${filtered.map(u => {
-                  const roleCls = u.r === 'admin' ? 'pill-admin' : u.r === 'responder' ? 'pill-responder' : 'pill-inspector';
+                ${sliceLogs.map(l=>{
+                  const isSend=/KIRIM/i.test(l.action);
+                  const isTest=/TEST/i.test(l.action);
+                  const badgeCls=isTest?'chk-in':(isSend?'ok':'chk-avail');
                   return `
-                    <tr class="${u.st === 'pending' ? 'row-pending' : ''}">
-                      <td style="white-space:nowrap"><b>${esc(u.nip)}</b></td>
-                      <td style="white-space:normal;word-break:break-word"><b>${esc(u.n)}</b></td>
-                      <td><span class="pill pill-admin">${esc(u.div || '-')}</span></td>
-                      <td><span class="pill ${roleCls}">${esc(ROLE_LABELS[u.r] || u.r)}</span></td>
-                      <td>
-                        ${u.st === 'pending'
-                          ? '<span class="pill pill-pending">PENDING ACC</span>'
-                          : '<span class="pill pill-active">AKTIF</span>'}
-                        ${u.mustChange ? '<div style="font-size:10px;color:#00529B;font-weight:700;margin-top:2px">GANTI PW</div>' : ''}
-                      </td>
-                      <td style="text-align:right;white-space:nowrap">
-                        <div style="display:inline-flex;gap:5px;align-items:center;justify-content:flex-end">
-                          ${u.st === 'pending' ? `
-                            <button type="button" class="act-icon-btn acc" data-acc="${esc(u.nip)}" title="Setujui (ACC) Akun">${ICO.check}</button>` : `
-                            <button type="button" class="act-icon-btn" data-edit="${esc(u.nip)}" title="Edit Role & Unit">${ICO.edit}</button>
-                            <button type="button" class="act-icon-btn rst" data-rst="${esc(u.nip)}" title="Reset Password">${ICO.key}</button>`}
-                          <button type="button" class="act-icon-btn del" data-del="${esc(u.nip)}" title="Hapus Pengguna">${ICO.trash}</button>
-                        </div>
-                      </td>
+                    <tr>
+                      <td style="white-space:nowrap">${esc(l.ts)}</td>
+                      <td><span class="badge ${badgeCls}" style="font-size:10.5px">${esc(l.action)}</span></td>
+                      <td><b>${esc(l.by)}</b></td>
+                      <td style="white-space:nowrap">${esc(l.status)} &bull; ${esc(l.hour)}</td>
+                      <td>${esc(l.detail)}</td>
                     </tr>`;
                 }).join('')}
               </tbody>
             </table>
-          </div>`;
-      } else {
+          </div>
+          ${emLogs.length>30?`<small style="display:block;margin-top:6px;color:var(--muted)">Menampilkan 30 log terbaru dari ${emLogs.length} total log (seluruh riwayat tersimpan di sheet <b>AutoEmail_Logs</b>).</small>`:''}`;
+      };
 
-        $('#adminUserList').innerHTML = filtered.map(u => {
-          const roleCls = u.r === 'admin' ? 'pill-admin' : u.r === 'responder' ? 'pill-responder' : 'pill-inspector';
-          return `
-            <div class="user-card ${u.st === 'pending' ? 'is-pending' : ''}">
-              <div style="min-width:200px;flex:1">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <b style="font-size:14px">${esc(u.n)}</b>
-                  <span style="font-size:12px;color:var(--muted)">(${esc(u.nip)})</span>
-                  <span class="pill ${roleCls}">${esc(ROLE_LABELS[u.r] || u.r)}</span>
-                  ${u.st === 'pending'
-                    ? '<span class="pill pill-pending">MENUNGGU ACC</span>'
-                    : '<span class="pill pill-active">AKTIF</span>'}
-                </div>
-                <div style="font-size:12px;color:var(--muted);margin-top:4px">
-                  Unit / Division: <b>${esc(u.div || '-')}</b>
-                  ${u.mustChange ? ' &bull; <span style="color:#00529B;font-weight:700">WAJIB GANTI PASSWORD</span>' : ''}
-                </div>
-              </div>
-              <div class="row" style="margin:0;gap:6px">
-                ${u.st === 'pending' ? `
-                  <button type="button" class="ex" data-acc="${esc(u.nip)}" style="background:var(--green-soft);color:var(--green-text);border-color:#86efac">
-                    ${ICO.check}<span>ACC Akun</span>
-                  </button>` : `
-                  <button type="button" class="s" data-edit="${esc(u.nip)}">Edit Role</button>
-                  <button type="button" class="ex" data-rst="${esc(u.nip)}">Reset PW</button>`}
-                <button type="button" class="d" data-del="${esc(u.nip)}">Hapus</button>
-              </div>
-            </div>`;
-        }).join('');
-      }
+      const refreshLogs=async()=>{
+        try{
+          const latest=await api('email_logs');
+          if(Array.isArray(latest)){
+            emLogs=latest;
+            renderEmailLogs();
+          }
+        }catch(e){}
+      };
 
-      app.querySelectorAll('button[data-acc]').forEach(btn => {
-        btn.onclick = () => run(async () => {
-          await api('approve_user', { nip: btn.dataset.acc });
-          toast('Akun disetujui (ACC) dan siap digunakan');
-          adminView();
-        });
+      renderEmailLogs();
+      $('#rfEmLogs').onclick=()=>run(refreshLogs);
+
+      const renderBadges=()=>{
+        $('#cntEmTo').textContent=state.to.length;
+        $('#cntEmCc').textContent=state.cc.length;
+        $('#listEmTo').innerHTML=state.to.length
+          ? state.to.map((em,i)=>`<span class="email-badge"><span>${esc(em)}</span><button type="button" data-t="to" data-i="${i}" aria-label="Hapus">&times;</button></span>`).join('')
+          : '<small style="color:var(--muted)">Belum ada email TO</small>';
+        $('#listEmCc').innerHTML=state.cc.length
+          ? state.cc.map((em,i)=>`<span class="email-badge cc"><span>${esc(em)}</span><button type="button" data-t="cc" data-i="${i}" aria-label="Hapus">&times;</button></span>`).join('')
+          : '<small style="color:var(--muted)">Belum ada email CC</small>';
+      };
+      renderBadges();
+
+      const addEmail=()=>{
+        const type=$('#emType').value==='cc'?'cc':'to';
+        const val=$('#emInput').value.trim().toLowerCase();
+        if(!val){toast('Masukkan alamat email terlebih dahulu','error');return}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){toast('Format alamat email tidak valid','error');return}
+        if(state.to.includes(val)||state.cc.includes(val)){toast('Email sudah ada di daftar TO atau CC','error');return}
+        state[type].push(val);
+        $('#emInput').value='';
+        renderBadges();
+      };
+      $('#btnAddEm').onclick=addEmail;
+      $('#emInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addEmail()}};
+
+      $('#admWrap').onclick=e=>{
+        const rm=e.target.closest('button[data-t][data-i]');
+        if(!rm)return;
+        state[rm.dataset.t].splice(+rm.dataset.i,1);
+        renderBadges();
+      };
+
+      $('#btnSaveEm').onclick=()=>run(async()=>{
+        const enabled=$('#emEnabled').value==='true';
+        const hour=parseInt($('#emHour').value,10);
+        const daysMode=$('#emDays').value;
+        if(enabled && state.to.length===0){
+          throw new Error('Minimal masukkan 1 email pada daftar TO sebelum mengaktifkan jadwal');
+        }
+        const saved=await api('save_email_cfg',{enabled,hour,daysMode,to:state.to,cc:state.cc});
+        state={...state,...saved};
+        renderBadges();
+        await refreshLogs();
+        toast(enabled?'Jadwal auto-email aktif & tersimpan':'Pengaturan auto-email disimpan');
       });
 
-      app.querySelectorAll('button[data-edit]').forEach(btn => {
-        btn.onclick = () => {
-          const target = users.find(x => x.nip === btn.dataset.edit);
-          if (!target) return;
-          const ov = document.createElement('div');
-          ov.id = 'md';
-          ov.innerHTML = `
-            <div class="sheet">
-              <h3>Edit Role &amp; Unit Pengguna</h3>
-              <p style="font-size:12px;color:var(--muted)">
-                Pengguna: <b>${esc(target.n)}</b> (${esc(target.nip)})
-              </p>
-
-              <label>Unit / Division (2 atau 3 Huruf)
-                <input id="edDiv" maxlength="3" value="${esc(target.div || '')}" placeholder="CONTOH: TB / TBR / TBP">
-              </label>
-
-              <label>Role Akses
-                <select id="edRole">
-                  <option value="inspector" ${target.r === 'inspector' ? 'selected' : ''}>SURVEILLANCE INSPECTOR (INPUT FINDING)</option>
-                  <option value="responder" ${target.r === 'responder' ? 'selected' : ''}>ACTION RESPONDER (JAWAB / FEEDBACK)</option>
-                  <option value="admin" ${target.r === 'admin' ? 'selected' : ''}>ADMINISTRATOR</option>
-                </select>
-              </label>
-
-              <div class="row" style="margin-top:14px">
-                <button type="button" class="s" id="cancelEd" style="flex:1">Batal</button>
-                <button type="button" class="p" id="saveEd" style="flex:1">Simpan Perubahan</button>
-              </div>
-            </div>`;
-          document.body.append(ov);
-
-          $('#edDiv').oninput = e => { e.target.value = e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3); };
-          $('#cancelEd').onclick = () => ov.remove();
-          $('#saveEd').onclick = () => run(async () => {
-            const cleanDiv = $('#edDiv').value.trim().toUpperCase();
-            if (!/^[A-Z]{2,3}$/.test(cleanDiv)) throw new Error('Unit (Division) harus 2 atau 3 huruf');
-            await api('edit_user_role', {
-              nip: target.nip,
-              div: cleanDiv,
-              r: $('#edRole').value
-            });
-            ov.remove();
-            toast(`Data ${target.n} berhasil diperbarui`);
-            adminView();
+      if($('#btnTestEmSelf')){
+        $('#btnTestEmSelf').onclick=async()=>{
+          const targetTest='ryandhika.putra@gmf-aeroasia.co.id';
+          const ok=await askConfirm({
+            title:'Test Kirim ke Email Pribadi?',
+            msg:'Laporan (PDF & Excel) hanya akan dikirim ke '+targetTest+' tanpa mengubah daftar TO/CC yang sudah tersimpan. Lanjutkan?',
+            okText:'Ya, Kirim Test'
+          });
+          if(!ok)return;
+          run(async()=>{
+            const res=await api('send_email_test',{email:targetTest});
+            await refreshLogs();
+            toast('Test email terkirim ke '+targetTest+' ('+(res.attachedCount||0)+' file terlampir)');
           });
         };
-      });
-
-      app.querySelectorAll('button[data-rst]').forEach(btn => {
-        btn.onclick = () => {
-          const target = users.find(x => x.nip === btn.dataset.rst);
-          if (!target) return;
-          const ov = document.createElement('div');
-          ov.id = 'md';
-          ov.innerHTML = `
-            <div class="sheet">
-              <h3>Reset Password Sementara</h3>
-              <p style="font-size:12px;color:var(--muted)">
-                Pengguna: <b>${esc(target.n)}</b> (${esc(target.nip)}). Setelah login dengan password baru ini, pengguna akan diminta membuat password permanen.
-              </p>
-
-              <label>Password Sementara Baru (Min. 6 Karakter)
-                <input id="rstPwInp" class="no-upper" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan password sementara" autocomplete="off">
-              </label>
-
-              <div class="row" style="margin-top:14px">
-                <button type="button" class="s" id="cancelRst" style="flex:1">Batal</button>
-                <button type="button" class="p" id="saveRst" style="flex:1">Reset Password</button>
-              </div>
-            </div>`;
-          document.body.append(ov);
-
-          $('#cancelRst').onclick = () => ov.remove();
-          $('#saveRst').onclick = () => run(async () => {
-            const pwVal = $('#rstPwInp').value.trim();
-            if (pwVal.length < 6) throw new Error('Password sementara minimal 6 karakter');
-            await api('reset_user_pw', { nip: target.nip, pw: pwVal });
-            ov.remove();
-            toast(`Password sementara untuk ${target.n} berhasil direset`);
-            adminView();
-          });
-        };
-      });
-
-      app.querySelectorAll('button[data-del]').forEach(btn => {
-        btn.onclick = () => run(async () => {
-          await api('del_user', { nip: btn.dataset.del });
-          toast('Pengguna dihapus');
-          adminView();
-        });
-      });
-    };
-
-    renderUsers();
-    $('#uSearch').oninput = renderUsers;
-    $('#uReset').onclick = () => {
-      $('#uSearch').value = '';
-      renderUsers();
-    };
-
-    $('#btnOpenAddUser').onclick = () => {
-      const ov = document.createElement('div');
-      ov.id = 'md';
-      ov.innerHTML = `
-        <div class="sheet" style="max-width:680px">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">
-            <div>
-              <h3 style="margin:0">Tambah Akun Pengguna Baru</h3>
-              <p style="font-size:12px;color:var(--muted);margin:4px 0 0">
-                Input 1 atau banyak pengguna sekaligus. <b>Role Akses</b> dan <b>Password Sementara</b> di bawah berlaku untuk semua pengguna yang ditambahkan.
-              </p>
-            </div>
-            <button type="button" class="s" id="btnAddUserRow" style="flex-shrink:0;padding:7px 12px">
-              ${ICO.plus}<span>Tambah Baris</span>
-            </button>
-          </div>
-
-          <div class="bu-shared-grid">
-            <label style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
-              <span>Role Akses <small style="font-weight:500;color:var(--muted)">(Semua User)</small> <span style="color:var(--red)">*</span></span>
-              <select id="admRole" style="height:40px;margin-top:6px">
-                <option value="inspector">SURVEILLANCE INSPECTOR</option>
-                <option value="responder">ACTION RESPONDER</option>
-                <option value="admin">ADMINISTRATOR</option>
-              </select>
-            </label>
-
-            <label style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
-              <span>Password Sementara <small style="font-weight:500;color:var(--muted)">(Semua User)</small> <span style="color:var(--red)">*</span></span>
-              <input id="admTempPw" class="no-upper" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Min. 6 karakter" autocomplete="off" style="height:40px;margin-top:6px">
-            </label>
-          </div>
-
-
-          <div style="display:grid;grid-template-columns:115px 1fr 82px 34px;gap:8px;padding:0 4px 6px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">
-            <div>NIP <span style="color:var(--red)">*</span></div>
-            <div>Nama Lengkap <span style="color:var(--red)">*</span></div>
-            <div>Unit <span style="color:var(--red)">*</span></div>
-            <div></div>
-          </div>
-
-          <div id="batchUserRows" style="display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow-y:auto;padding-right:2px"></div>
-
-          <div class="row" style="margin-top:14px;margin-bottom:0">
-            <button type="button" class="s" id="cancelAddUser" style="flex:1">Batal</button>
-            <button type="button" class="p" id="btnAddUser" style="flex:1">Simpan Semua Akun (<span id="lblBatchUserCnt">1</span>)</button>
-          </div>
-        </div>`;
-      document.body.append(ov);
-
-      const rowsWrap = $('#batchUserRows');
-      const syncRowCount = () => {
-        const rows = rowsWrap.querySelectorAll('.b-user-row');
-        $('#lblBatchUserCnt').textContent = rows.length;
-        rows.forEach((r, idx) => {
-          const delBtn = r.querySelector('.btn-del-urow');
-          if (delBtn) delBtn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
-          r.dataset.idx = idx;
-        });
-      };
-
-      const appendUserRow = () => {
-        const row = document.createElement('div');
-        row.className = 'b-user-row';
-        row.style.cssText = 'display:grid;grid-template-columns:115px 1fr 82px 34px;gap:8px;align-items:center';
-        row.innerHTML = `
-          <input class="bu-nip" placeholder="583453" autocomplete="off" style="margin-top:0;padding:8px 10px">
-          <input class="bu-name" placeholder="NAMA LENGKAP" autocomplete="off" style="margin-top:0;padding:8px 10px">
-          <input class="bu-div" maxlength="3" placeholder="TBR" autocomplete="off" style="margin-top:0;padding:8px 10px;text-align:center">
-          <button type="button" class="act-icon-btn del btn-del-urow" title="Hapus Baris">${ICO.trash}</button>
-        `;
-        row.querySelector('.bu-nip').oninput = e => {
-          e.target.value = e.target.value.replace(/\s+/g, '').toUpperCase();
-        };
-        row.querySelector('.bu-div').oninput = e => {
-          e.target.value = e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
-        };
-        row.querySelector('.btn-del-urow').onclick = () => {
-          row.remove();
-          syncRowCount();
-        };
-        rowsWrap.append(row);
-        syncRowCount();
-      };
-
-      appendUserRow();
-      $('#btnAddUserRow').onclick = () => {
-        appendUserRow();
-        rowsWrap.scrollTop = rowsWrap.scrollHeight;
-      };
-      $('#cancelAddUser').onclick = () => ov.remove();
-
-      $('#btnAddUser').onclick = () => run(async () => {
-        const tempPw = $('#admTempPw').value.trim();
-        const role = $('#admRole').value;
-        if (tempPw.length < 6) throw new Error('Password sementara minimal 6 karakter');
-
-        const rowEls = Array.from(rowsWrap.querySelectorAll('.b-user-row'));
-        const seenNips = new Set();
-        const list = rowEls.map((r, i) => {
-          const nip = r.querySelector('.bu-nip').value.trim().toUpperCase();
-          const n = r.querySelector('.bu-name').value.trim().toUpperCase();
-          const div = r.querySelector('.bu-div').value.trim().toUpperCase();
-          const rowNo = i + 1;
-          if (!nip || !n || !div) throw new Error(`Baris ${rowNo}: NIP, Nama Lengkap, dan Unit wajib diisi`);
-          if (!/^[A-Z]{2,3}$/.test(div)) throw new Error(`Baris ${rowNo} (${nip}): Unit harus 2 atau 3 huruf`);
-          if (seenNips.has(nip)) throw new Error(`Baris ${rowNo}: NIP "${nip}" duplikat di dalam daftar input`);
-          seenNips.add(nip);
-          return { nip, n, div };
-        });
-
-        const res = await api('admin_create_users_batch', {
-          users: list,
-          pw: tempPw,
-          r: role
-        });
-        ov.remove();
-        toast(`${res.count} akun pengguna berhasil dibuat`);
-        adminView();
-      });
-    };
-
-  });
-}
-
-// Auto-Sync Background setiap 30 detik (tanpa mengganggu user yang sedang membuka modal/form)
-setInterval(async () => {
-  if (document.hidden) return;
-  if (me && me.mustChange) return;
-  if ($('#md') || $('#fbMd') || $('#authMd') || $('#subMd') || $('#expOptMd')) return;
-  if (view === 'in') return;
-
-  try {
-    const changed = await loadAll();
-    if (changed && (view === 'dash' || view === 'list')) {
-      ({ dash: dashView, list: listView })[view]();
-    }
-  } catch (e) {}
-}, 30000);
-
-// ----------------------------------------------------------------------------
-// CEK & MINTA IZIN AKSES KAMERA SAAT WEB DIBUKA
-// ----------------------------------------------------------------------------
-async function checkAndPromptCameraPermission() {
-  // Jangan tampilkan ulang jika user sudah memilih "Nanti Saja" di sesi ini
-  if (sessionStorage.getItem('srv_cam_prompt_dismissed') === '1') return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-
-  let permState = 'prompt';
-  if (navigator.permissions && navigator.permissions.query) {
-    try {
-      const res = await navigator.permissions.query({ name: 'camera' });
-      permState = res.state; // 'granted' | 'prompt' | 'denied'
-    } catch (e) {
-      // Safari versi lama tidak mendukung query('camera'), biarkan 'prompt'
-      permState = 'prompt';
-    }
-  }
-
-  // Jika sudah diizinkan, tidak perlu tanya lagi
-  if (permState === 'granted') return;
-
-  // Jika belum ada modal lain yang terbuka, tampilkan banner izin kamera
-  if ($('#permBanner')) return;
-  const banner = document.createElement('div');
-  banner.id = 'permBanner';
-  banner.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(2px);z-index:68;display:flex;align-items:center;justify-content:center;padding:16px';
-  banner.innerHTML = `
-    <div class="sub-box" style="max-width:400px;text-align:center">
-      <div style="width:48px;height:48px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px">
-        ${ICO.cam}
-      </div>
-      <h3 style="margin-bottom:6px">Izin Akses Kamera &amp; Galeri</h3>
-      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 14px">
-        ${permState === 'denied'
-          ? 'Akses kamera saat ini <b>diblokir</b> di pengaturan browser Anda. Silakan aktifkan kembali melalui ikon gembok/setelan situs di browser agar bisa mengambil foto temuan &amp; perbaikan.'
-          : 'Agar dapat mengambil foto temuan dan bukti perbaikan dengan lancar, izinkan aplikasi mengakses <b>kamera</b> perangkat Anda. Untuk <b>galeri</b>, browser akan otomatis membuka pilihan foto saat Anda menekan tombol Upload Galeri.'}
-      </p>
-      <div class="row" style="margin:0;gap:8px">
-        <button type="button" class="s" id="btnPermLater" style="flex:1">Nanti Saja</button>
-        ${permState !== 'denied'
-          ? `<button type="button" class="p" id="btnPermAllow" style="flex:1">Izinkan Kamera</button>`
-          : `<button type="button" class="p" id="btnPermClose" style="flex:1">Mengerti</button>`}
-      </div>
-    </div>`;
-  document.body.append(banner);
-
-  const dismiss = () => {
-    sessionStorage.setItem('srv_cam_prompt_dismissed', '1');
-    banner.remove();
-  };
-
-  $('#btnPermLater').onclick = dismiss;
-  if ($('#btnPermClose')) $('#btnPermClose').onclick = dismiss;
-  if ($('#btnPermAllow')) {
-    $('#btnPermAllow').onclick = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        // Langsung matikan stream kamera setelah izin berhasil didapat
-        stream.getTracks().forEach(t => t.stop());
-        toast('Izin kamera berhasil diaktifkan');
-        banner.remove();
-      } catch (err) {
-        toast('Izin kamera ditolak atau diblokir browser');
-        dismiss();
       }
-    };
-  }
-}
 
-// Init App (Langsung buka Dashboard View Only tanpa wajib login)
-(async () => {
-  hdr();
-  nav();
-  if (me && me.mustChange) {
-    forceChangePasswordView();
+      $('#btnSendEmNow').onclick=async()=>{
+        if(state.to.length===0){
+          toast('Tambahkan minimal 1 email TO terlebih dahulu','error');
+          return;
+        }
+        const ok=await askConfirm({
+          title:'Kirim Email Laporan Sekarang?',
+          msg:'Sistem akan membuat 4 laporan (PDF & Excel) dan mengirimkannya langsung ke '+state.to.length+' TO dan '+state.cc.length+' CC. Lanjutkan?',
+          okText:'Ya, Kirim Sekarang'
+        });
+        if(!ok)return;
+        run(async()=>{
+          await api('save_email_cfg',{
+            enabled:$('#emEnabled').value==='true',
+            hour:parseInt($('#emHour').value,10),
+            daysMode:$('#emDays').value,
+            to:state.to,
+            cc:state.cc,
+            _skipLog:true
+          });
+          const res=await api('send_email_now');
+          $('#emLastBadge').textContent='Terakhir terkirim: '+(res.lastSent||'-');
+          await refreshLogs();
+          toast('Email berhasil dikirim ('+(res.attachedCount||0)+' file terlampir)');
+        });
+      };
+    });
     return;
   }
-  await run(async () => {
-    await loadAll();
-    go('dash');
-  });
-  checkAndPromptCameraPermission();
-})();
 
+  if(admSub==='users'){
+    run(async()=>{
+      const us=await api('users');
+      const roleLabels={
+        'user':'View Only',
+        'pic-h1':'PIC H1',
+        'pic-h3':'PIC H3',
+        'pic':'PIC All',
+        'admin':'Admin'
+      };
+      const roleClasses={
+        'user':'role-user',
+        'pic-h1':'role-pic-h1',
+        'pic-h3':'role-pic-h3',
+        'pic':'role-pic',
+        'admin':'role-admin'
+      };
+      const roleOrder={'admin':0,'pic-h1':1,'pic-h3':2,'pic':3,'user':4};
+      const sortedUs=[...us].sort((a,b)=>{
+        const stA=String(a.s||a.st||'').trim().toLowerCase();
+        const stB=String(b.s||b.st||'').trim().toLowerCase();
+        const pendA=stA!=='active' && stA!=='off';
+        const pendB=stB!=='active' && stB!=='off';
+        if(pendA!==pendB)return pendA?-1:1;
+        const ra=roleOrder[a.r]??9, rb=roleOrder[b.r]??9;
+        if(ra!==rb)return ra-rb;
+        return String(a.n||'').localeCompare(String(b.n||''));
+      });
+      $('#admWrap').innerHTML=`
+        <div class=card>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+            <h3 style="margin:0">Kelola Pengguna (${us.length})</h3>
+            <button type="button" class="s" id="rfAdmUsers" style="padding:6px 10px;font-size:12px">${ICO.refresh}<span>Muat ulang</span></button>
+          </div>
+          ${sortedUs.map(u=>{
+            const rLabel=roleLabels[u.r]||u.r;
+            const rCls=roleClasses[u.r]||'role-user';
+            const rawSt=String(u.s||u.st||'pending').trim();
+            const stClean=rawSt.toLowerCase();
+            const isPending=stClean!=='active' && stClean!=='off';
+            return `
+            <div class="u ${isPending?'u-pending':''}">
+              <div class="u-info">
+                <div class="u-name">${esc(u.n)} (${esc(u.nip)})</div>
+                <div class="u-meta">
+                  <span class="role-badge ${rCls}">${esc(rLabel)}</span>
+                  <span style="${isPending?'color:var(--red-text);font-weight:700':''}">&bull; ${esc(rawSt)}</span>
+                </div>
+              </div>
+              <div class="a">
+                ${isPending
+                  ? `<button type="button" class="ex" data-a=approve data-nip="${esc(u.nip)}">${ICO.userCheck}<span>Setujui</span></button>
+                     <button type="button" class="d" data-a=reject data-nip="${esc(u.nip)}">${ICO.userX}<span>Tolak</span></button>`
+                  : `<select class="role-sel ${rCls}" data-nip="${esc(u.nip)}" aria-label="Ubah role ${esc(u.n)}">
+                       <option value="user" ${u.r==='user'?'selected':''}>View Only</option>
+                       <option value="pic-h1" ${u.r==='pic-h1'?'selected':''}>PIC H1</option>
+                       <option value="pic-h3" ${u.r==='pic-h3'?'selected':''}>PIC H3</option>
+                       <option value="pic" ${u.r==='pic'?'selected':''}>PIC All</option>
+                       <option value="admin" ${u.r==='admin'?'selected':''}>Admin</option>
+                     </select>
+                     <button type="button" class="s" data-a=reset data-nip="${esc(u.nip)}">${ICO.key}<span>Reset PW</span></button>
+                     <button type="button" class="d" data-a=deluser data-nip="${esc(u.nip)}" data-name="${esc(u.n)}" title="Hapus User">${ICO.trash}</button>`
+                }
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+
+      $('#rfAdmUsers').onclick=()=>admView();
+      $('#admWrap').onchange=e=>{
+        const sel=e.target.closest('.role-sel');
+        if(!sel)return;
+        const nip=sel.dataset.nip;
+        const newRole=sel.value;
+        run(async()=>{
+          await api('setrole',{nip,role:newRole});
+          toast('Role '+nip+' diubah menjadi '+(roleLabels[newRole]||newRole));
+          admView();
+        });
+      };
+      $('#admWrap').onclick=async e=>{
+        const b=e.target.closest('button[data-a]');if(!b)return;
+        const {a,nip,name}=b.dataset;
+        if(a==='approve'){
+          const ok=await askConfirm({
+            title:'Setujui Pendaftaran',
+            msg:'Setujui akun '+nip+' sebagai pengguna aktif?',
+            okText:'Ya, Setujui'
+          });
+          if(!ok)return;
+          run(async()=>{await api('approve',{nip});toast('Akun '+nip+' disetujui');admView()});
+          return;
+        }
+        if(a==='reject'){
+          const ok=await askConfirm({
+            title:'Tolak Pendaftaran',
+            msg:'Tolak dan hapus pengajuan akun '+nip+'?',
+            okText:'Ya, Tolak',
+            danger:true
+          });
+          if(!ok)return;
+          run(async()=>{await api('reject',{nip});toast('Pengajuan '+nip+' ditolak');admView()});
+          return;
+        }
+        if(a==='deluser'){
+          const ok=await askConfirm({
+            title:'Hapus Akun Pengguna',
+            msg:'Yakin ingin menghapus akun '+(name||'')+' ('+nip+') secara permanen?',
+            okText:'Ya, Hapus Akun',
+            danger:true
+          });
+          if(!ok)return;
+          run(async()=>{await api('deluser',{nip});toast('Akun '+nip+' dihapus');admView()});
+          return;
+        }
+        if(a==='reset'){
+          const pw=await askPrompt({
+            title:'Reset Password ('+nip+')',
+            msg:'Masukkan password sementara baru (minimal 8 karakter, kombinasi huruf dan karakter spesial).',
+            label:'Password Sementara',
+            placeholder:'Contoh: Gmf@2026!',
+            okText:'Simpan Password'
+          });
+          if(!pw)return;
+          run(async()=>{await api('resetpw',{nip,pw});toast('Password berhasil direset')});
+        }
+      };
+    });
+  }else{
+    run(async()=>{
+      const logs=await api('dellogs');
+      $('#admWrap').innerHTML=`
+        <div class=card>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <h3 style="margin:0">Riwayat Penghapusan Part (${logs.length})</h3>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="view-toggle" role="group" aria-label="Mode Tampilan Log">
+                <button type="button" id="logModeCards" class="${logMode==='cards'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.grid}<span>Cards</span></button>
+                <button type="button" id="logModeTable" class="${logMode==='table'?'active':''}" style="padding:5px 8px;font-size:11.5px;gap:4px">${ICO.table}<span>Tabel</span></button>
+              </div>
+              <button type="button" class="s" id="rfAdmLogs" title="Muat Ulang" style="padding:6px 10px;font-size:12px">${ICO.refresh}</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:6px">
+            <input id="qLog" type="search" placeholder="CARI BARCODE / PN / SN / ALASAN / PENGHAPUS" value="${esc(logQuery)}">
+          </div>
+          <small id="cntLog" style="display:block;font-size:12px;font-weight:600;color:var(--muted)"></small>
+        </div>
+        <div id="logList"></div>`;
+
+      let logPage=1;
+      const openDeletedDetail=(l)=>{
+        const p=l.snapshot||{};
+        let tl=Array.isArray(l.history)?l.history:[];
+        if(!tl.length && l.tracksJson){
+          try{tl=JSON.parse(l.tracksJson||'[]')}catch(e){}
+        }
+        const statusVal=p.status||l.lastStatus||l.status||'Unserviceable';
+        const delByVal=l.by||l.delBy||'-';
+        const delAtVal=l.ts||l.delAt||'';
+
+        modal(`
+          <h3>${esc(l.bc)}</h3>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="badge del">DELETED</span>
+            <span class="badge ${getStatusBadgeCls(statusVal)}">${getStatusLabel(statusVal)}</span>
+          </div>
+          <div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid var(--red);border-radius:9px;padding:10px 12px;margin-bottom:12px;font-size:13px">
+            <div style="font-weight:700;color:var(--red-text);margin-bottom:3px">Informasi Penghapusan</div>
+            <div><b>Reason Deletion:</b> ${esc(l.reason)||'-'}</div>
+            <small style="color:#7f1d1d;display:block;margin-top:3px">Dihapus oleh <b>${esc(delByVal)}</b> pada ${esc(fmtDateEn(delAtVal,true))}</small>
+          </div>
+          ${p.photo?`<div class="detail-photo" id="zoomDelPhoto"><img src="${esc(p.photo)}" alt="Foto Part ${esc(l.bc)}"></div>`:''}
+          <h4>Riwayat pergerakan terakhir</h4>
+          <div class=tl>${tl.map(t=>`<div><b>${esc(t.loc)||'-'}</b> (${esc(formatTrackStatus(t.st))})<small>${esc(fmtDateEn(t.ts,true))} oleh ${esc(t.by)}${t.note?' | '+esc(t.note):''}</small></div>`).join('')||'<small>Belum ada riwayat pergerakan</small>'}</div>
+          <h4>Data part saat dihapus</h4>
+          ${Object.keys(p).length
+            ? S.map(([,fs])=>fs.filter(([k])=>p[k])).filter(a=>a.length).map(fs=>`<dl>${fs.map(([k,lbl])=>`<dt>${lbl}</dt><dd>${esc((k==='rdate'||k==='ddate')?fmtDateEn(p[k]):p[k])}</dd>`).join('')}</dl>`).join('')
+            : `<dl>
+                <dt>A/C REG / NHA (1)</dt><dd>${esc(l.ac)||'-'}</dd>
+                <dt>Description (3)</dt><dd>${esc(l.desc)||'-'}</dd>
+                <dt>Part Number (4)</dt><dd>${esc(l.pn)||'-'}</dd>
+                <dt>Serial Number (5)</dt><dd>${esc(l.sn)||'-'}</dd>
+                <dt>Lokasi Terakhir</dt><dd>${esc(l.loc)||'-'}</dd>
+              </dl>`
+          }
+          ${p.cby?`<small>Dibuat ${esc(p.cby)} ${esc(fmtDateEn(p.cat,true))}${p.uby?'; diubah '+esc(p.uby)+' '+esc(fmtDateEn(p.uat,true)):''}</small>`:''}
+        `);
+        if($('#zoomDelPhoto'))$('#zoomDelPhoto').onclick=()=>window.open(p.photo,'_blank');
+      };
+
+      const drawLogs=()=>{
+        logQuery=$('#qLog').value;
+        const q=logQuery.toLowerCase();
+        const filtered=logs.filter(l=>!q || [l.bc,l.pn,l.sn,l.desc,l.ac,l.loc,l.reason,l.by||l.delBy,l.ts||l.delAt].join(' ').toLowerCase().includes(q));
+        const total=filtered.length;
+        const totalPages=Math.max(1,Math.ceil(total/pageSize));
+        if(logPage>totalPages)logPage=totalPages;
+        const startIdx=(logPage-1)*pageSize;
+        const paged=filtered.slice(startIdx,startIdx+pageSize);
+
+        $('#cntLog').textContent=total
+          ? `${startIdx+1}-${Math.min(startIdx+pageSize,total)} dari ${total} log penghapusan`
+          : '0 log penghapusan';
+
+        const box=$('#logList');
+        if(!total){
+          box.classList.remove('cards-grid');
+          box.innerHTML='<div class="card ctr"><small style="color:var(--muted)">Belum ada riwayat penghapusan data.</small></div>';
+          return;
+        }
+
+        const pgHtml=`
+          <div class="pg-bar">
+            <div class="pg-size">
+              <span>Tampilkan</span>
+              <select id="logPgSel">
+                ${[20,50,100].map(n=>`<option value="${n}" ${pageSize===n?'selected':''}>${n}</option>`).join('')}
+              </select>
+            </div>
+            <div class="pg-ctrl">
+              <button type="button" class="s" id="logPgPrev" ${logPage<=1?'disabled':''}>&lsaquo; Prev</button>
+              <span class="pg-info">Hal ${logPage} / ${totalPages}</span>
+              <button type="button" class="s" id="logPgNext" ${logPage>=totalPages?'disabled':''}>Next &rsaquo;</button>
+            </div>
+          </div>`;
+
+        box.classList.toggle('cards-grid', logMode==='cards');
+        if(logMode==='table'){
+          box.innerHTML=`
+            <div class="tbl-wrap">
+              <table class="part-tbl">
+                <thead>
+                  <tr>
+                    <th>Waktu Hapus</th>
+                    <th>Barcode</th>
+                    <th>A/C Reg</th>
+                    <th>Description</th>
+                    <th>PN / SN</th>
+                    <th>Lokasi Terakhir</th>
+                    <th>Dihapus Oleh</th>
+                    <th>Reason Deletion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${paged.map((l,idx)=>`
+                    <tr class="row-item row-un" data-idx="${startIdx+idx}">
+                      <td style="white-space:nowrap">${esc(fmtDateEn(l.ts||l.delAt,true))}</td>
+                      <td><b>${esc(l.bc)}</b></td>
+                      <td>${esc(l.ac)||'-'}</td>
+                      <td>${esc(l.desc)||'-'}</td>
+                      <td>${esc(l.pn)||'-'} / ${esc(l.sn)||'-'}</td>
+                      <td>${esc(l.loc)||'-'}</td>
+                      <td>${esc(l.by||l.delBy||'-')}</td>
+                      <td style="color:var(--red-text);font-weight:600">${esc(l.reason)||'-'}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>${pgHtml}`;
+        }else{
+          box.innerHTML=paged.map((l,idx)=>`
+            <div class="log-item" data-idx="${startIdx+idx}">
+              <div class="top">
+                <b>${esc(l.bc)} &mdash; ${esc(l.desc)||'-'}</b>
+                <span class="badge del">DELETED</span>
+              </div>
+              <small><b>PN:</b> ${esc(l.pn)||'-'} | <b>SN:</b> ${esc(l.sn)||'-'} | <b>Lokasi Terakhir:</b> ${esc(l.loc)||'-'}</small>
+              <small style="color:var(--red-text);font-weight:600;margin-top:3px">Alasan: ${esc(l.reason)||'-'}</small>
+              <small style="margin-top:2px">Dihapus oleh: <b>${esc(l.by||l.delBy||'-')}</b> pada ${esc(fmtDateEn(l.ts||l.delAt,true))}</small>
+            </div>`).join('')+pgHtml;
+        }
+
+        box.onclick=e=>{
+          const el=e.target.closest('[data-idx]');
+          if(el)openDeletedDetail(filtered[+el.dataset.idx]);
+        };
+        $('#logPgSel').onchange=e=>{
+          pageSize=+e.target.value;
+          localStorage.setItem('pageSize',String(pageSize));
+          logPage=1;
+          drawLogs();
+        };
+        $('#logPgPrev').onclick=()=>{if(logPage>1){logPage--;drawLogs();window.scrollTo({top:0,behavior:'smooth'})}};
+        $('#logPgNext').onclick=()=>{if(logPage<totalPages){logPage++;drawLogs();window.scrollTo({top:0,behavior:'smooth'})}};
+      };
+
+      drawLogs();
+      let logSearchTimer=null;
+      $('#qLog').oninput=()=>{
+        clearTimeout(logSearchTimer);
+        logSearchTimer=setTimeout(()=>{logPage=1;drawLogs()},120);
+      };
+      $('#logModeCards').onclick=()=>{
+        logMode='cards';localStorage.setItem('logMode','cards');
+        $('#logModeCards').classList.add('active');$('#logModeTable').classList.remove('active');
+        drawLogs();
+      };
+      $('#logModeTable').onclick=()=>{
+        logMode='table';localStorage.setItem('logMode','table');
+        $('#logModeTable').classList.add('active');$('#logModeCards').classList.remove('active');
+        drawLogs();
+      };
+      $('#rfAdmLogs').onclick=()=>admView();
+    });
+  }
+}
+
+(async()=>{hdr();if(!tok||!me){authView();return}go('list');await run(load);go('list')})();
