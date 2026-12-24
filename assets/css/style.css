@@ -25,7 +25,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
 html,body{
-  height:100%;
+  /* JANGAN pakai height:100%: tinggi body terkunci setinggi layar sehingga
+     padding-bottom tidak berlaku dan pagination tertutup menu bawah di HP. */
+  height:auto;
+  min-height:100%;
   width:100%;
   max-width:100%;
   overflow-x:clip;
