@@ -918,6 +918,10 @@ nav button.on::before{
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes slideUp{from{transform:translateY(20px);opacity:.6}to{transform:translateY(0);opacity:1}}
 
+/* Modal scan menempel di atas agar kolom ketik tidak tertutup keyboard */
+#md.top{align-items:flex-start}
+#md.top .sheet{border-radius:18px}
+
 /* Barcode Scanner Box */
 #rd{
   width:100%;min-height:220px;background:#0f172a;
