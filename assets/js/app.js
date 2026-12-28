@@ -962,8 +962,17 @@ function inView(p){
       const found=await findPart(bc);
       if(found){setTimeout(()=>openExisting(bc,found),0);return}
     }
-    await api('save',{p:q,isNew:!edit});
-    await load();
+    isSaving=true;
+    try{
+      await api('save',{p:q,isNew:!edit});
+    }catch(e){
+      isSaving=false;
+      if(edit || !/sudah terdaftar/i.test(e.message))throw e;
+      const found=await findPart(bc);
+      if(!found)throw e;
+      setTimeout(()=>openExisting(bc,found),0);return;
+    }
+    try{await load()}finally{isSaving=false}
     toast('Data & foto berhasil disimpan');
     go('list');
   });
@@ -2841,14 +2850,14 @@ function scan(cb){
 // ---- Cek barcode ganda ----
 // Mengembalikan data part bila sudah ada, {outOfScope:true,msg} bila ada di hangar lain, null bila belum ada
 async function findPart(code){
-  const local=parts.find(r=>r.bc===code);
-  if(local)return local;
   try{
     const res=await api('get',{bc:code});
     return res.p;
   }catch(e){
     if(/tidak ditemukan/i.test(e.message))return null;
     if(/di luar lokasi/i.test(e.message))return {outOfScope:true,msg:e.message};
+    const local=parts.find(r=>r.bc===code);
+    if(local)return local;
     throw e;
   }
 }
@@ -2858,7 +2867,8 @@ async function openExisting(code,part){
     const el=$('#f_bc');if(el&&view==='in')el.value='';
     return;
   }
-  if(!parts.some(r=>r.bc===code))parts.unshift(part);
+  const idx=parts.findIndex(r=>r.bc===code);
+  if(idx<0)parts.unshift(part);else parts[idx]=part;
   listQuery=code;listStatus='';listChk='';
   go('list');
   detail(code);
@@ -4574,5 +4584,40 @@ function admView(){
     });
   }
 }
+
+// ---- Auto refresh agar input dari user lain langsung terlihat ----
+const SYNC_MS=30000;
+let isSaving=false,isSyncing=false,lastSync=0;
+async function syncData(){
+  if(!tok || !me || isSaving || isSyncing || document.hidden)return;
+  isSyncing=true;
+  lastSync=Date.now();
+  try{
+    const before=JSON.stringify(parts);
+    await load();
+    if(isSaving)return;
+    const idle=!$('#md') && !$('#subMd') && !$('#bz').classList.contains('on');
+    if(!idle)return;
+    if(view==='in' && !edit){
+      const el=$('#f_bc');
+      const code=el?normalizeBarcode(el.value):'';
+      const found=code && parts.find(r=>r.bc===code);
+      // tanpa await: pop up yang belum ditutup tidak boleh menghentikan refresh berikutnya
+      if(found)openExisting(code,found);
+      return;
+    }
+    // gambar ulang daftar hanya bila data berubah dan user tidak sedang mengetik atau memilih
+    const busy=app.querySelector('input[type=checkbox]:checked') || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if(view==='list' && !busy && JSON.stringify(parts)!==before){
+      const y=window.scrollY;listView();window.scrollTo(0,y);
+    }
+  }catch(e){
+    // gagal refresh (sinyal lemah) diabaikan, dicoba lagi pada putaran berikutnya
+  }finally{
+    isSyncing=false;
+  }
+}
+setInterval(syncData,SYNC_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && Date.now()-lastSync>3000)syncData()});
 
 (async()=>{hdr();if(!tok||!me){authView();return}go('list');await run(load);go('list')})();
