@@ -883,7 +883,7 @@ function inView(p){
       }else{
         showOcrBanner('gemini', 'OCR via Gemini AI — cek kolom kuning');
       }
-    }).finally(()=>{e.target.value=''});
+    }).then(()=>checkDuplicate()).finally(()=>{e.target.value=''});
   };
   $('#btnOcrCam').onclick=()=>$('#inpOcrCam').click();
   $('#btnOcrGal').onclick=()=>$('#inpOcrGal').click();
@@ -914,20 +914,28 @@ function inView(p){
   $('#inpCam').onchange=handleFile;
   $('#inpGal').onchange=handleFile;
 
-  if(!p)$('#sc').onclick=()=>scan(async c=>{
-    const code=c.toUpperCase();
-    $('#f_bc').value=code;
-    const x=parts.find(r=>r.bc===code);
-    if(x && await askConfirm({
-      title:'Barcode Sudah Terdaftar',
-      msg:'Barcode '+code+' sudah ada di database. Buka mode edit untuk memperbarui data part ini?',
-      okText:'Edit Data'
-    }))go('in',x);
-  });
+  const checkDuplicate=async()=>{
+    if(p)return false;
+    const el=$('#f_bc');
+    if(!el)return false;
+    const code=normalizeBarcode(el.value);
+    if(!code)return false;
+    el.value=code;
+    const found=await run(()=>findPart(code));
+    // abaikan bila form sudah ditutup atau barcode sudah diganti selama pengecekan
+    if(!found || !el.isConnected || el.value!==code)return false;
+    await openExisting(code,found);
+    return true;
+  };
+  if(!p){
+    $('#sc').onclick=()=>scan(c=>{$('#f_bc').value=c;checkDuplicate()});
+    $('#f_bc').addEventListener('change',()=>checkDuplicate());
+  }
 
   $('#sv').onclick=()=>run(async()=>{
-    const bc=$('#f_bc').value.trim();
+    const bc=edit?$('#f_bc').value.trim():normalizeBarcode($('#f_bc').value);
     if(!bc)throw new Error('Barcode wajib diisi');
+    $('#f_bc').value=bc;
     if(!photoData){
       renderPhotoWidget(true);
       $('#photoWidget').scrollIntoView({behavior:'smooth',block:'center'});
@@ -950,6 +958,10 @@ function inView(p){
     }
     const q={bc,photo:photoData};
     S.forEach(([,fs])=>fs.forEach(([k])=>q[k]=$('#f_'+k).value));
+    if(!edit){
+      const found=await findPart(bc);
+      if(found){setTimeout(()=>openExisting(bc,found),0);return}
+    }
     await api('save',{p:q,isNew:!edit});
     await load();
     toast('Data & foto berhasil disimpan');
@@ -2661,7 +2673,7 @@ function askConfirm({title='Konfirmasi',msg='',okText='Ya, Lanjutkan',cancelText
         </div>
         <p style="font-size:13px;color:#334155;margin:0 0 16px;line-height:1.5">${esc(msg)}</p>
         <div class="row" style="margin:0">
-          <button type="button" class="s" id="cfCancel" style="flex:1">${esc(cancelText)}</button>
+          ${cancelText?`<button type="button" class="s" id="cfCancel" style="flex:1">${esc(cancelText)}</button>`:''}
           <button type="button" class="${danger?'d':'p'}" id="cfOk" style="flex:1;padding:10px 14px">${esc(okText)}</button>
         </div>
       </div>`;
@@ -2674,7 +2686,7 @@ function askConfirm({title='Konfirmasi',msg='',okText='Ya, Lanjutkan',cancelText
     overlay.onclick=e=>{if(e.target===overlay)finish(false)};
     document.body.append(overlay);
     $('#cfClose').onclick=()=>finish(false);
-    $('#cfCancel').onclick=()=>finish(false);
+    if($('#cfCancel'))$('#cfCancel').onclick=()=>finish(false);
     $('#cfOk').onclick=()=>finish(true);
     requestAnimationFrame(()=>$('#cfOk').focus());
   });
@@ -2726,14 +2738,131 @@ function askPrompt({title='Input',msg='',label='Alasan',placeholder='',okText='S
   });
 }
 
+// ---- Scan barcode + OCR teks GMFAAxxxxxx di bawah barcode ----
+const BC_PREFIX='GMFAA';
+const TESSERACT_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let tessLoading=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(!tessLoading)tessLoading=new Promise((res,rej)=>{
+    const el=document.createElement('script');
+    el.src=TESSERACT_URL;el.onload=res;
+    el.onerror=()=>{tessLoading=null;el.remove();rej(new Error('Gagal memuat OCR'))};
+    document.head.append(el);
+  });
+  return tessLoading;
+}
+function normalizeBarcode(raw){
+  const v=String(raw||'').toUpperCase().replace(/\s+/g,'');
+  return /^\d{6}$/.test(v)?BC_PREFIX+v:v;
+}
+function parseOcrBarcode(text){
+  const fix={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',S:'5',G:'6',B:'8'};
+  for(const line of String(text||'').toUpperCase().split('\n')){
+    const m=line.replace(/[^A-Z0-9]/g,'').match(/[G6]MF[A4]{2}([0-9OQDILZSGB]{6})(?![0-9])/);
+    if(m)return BC_PREFIX+m[1].replace(/[A-Z]/g,c=>fix[c]);
+  }
+  return '';
+}
+// Potong area tengah video (barcode + teks di bawahnya) lalu perbesar untuk OCR
+function grabScanArea(video){
+  const vw=video.videoWidth,vh=video.videoHeight;
+  if(!vw||!vh)return null;
+  const k=vw/(video.clientWidth||vw);
+  const w=Math.min(vw,Math.min((video.clientWidth||vw)*.9,320)*k);
+  const h=Math.min(vh,230*k);
+  const c=document.createElement('canvas');
+  c.width=900;c.height=Math.round(900*h/w);
+  const x=c.getContext('2d');
+  x.filter='grayscale(1) contrast(1.4)';
+  x.drawImage(video,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);
+  return c;
+}
+
 function scan(cb){
-  modal('<h3>Scan barcode</h3><div id=rd></div><p><small>Arahkan kamera ke barcode. Atau ketik kodenya:</small></p><div class=row><input id=man placeholder="Kode barcode"><button class=s id=ok type=button>OK</button></div>',()=>{const s=sc;sc=null;if(s)s.stop().then(()=>s.clear()).catch(()=>{})});
-  let done=0;const fin=t=>{if(done||!t)return;done=1;closeM();cb(String(t).trim())};
-  $('#ok').onclick=()=>fin($('#man').value);
-  const H=Html5QrcodeSupportedFormats;
-  sc=new Html5Qrcode('rd',{formatsToSupport:[H.CODE_128,H.CODE_39,H.CODE_93,H.QR_CODE,H.EAN_13,H.EAN_8,H.ITF,H.UPC_A,H.DATA_MATRIX],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
-  sc.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.9,320)),height:Math.floor(Math.min(h*.6,130))})},fin,()=>{})
-    .catch(()=>{$('#rd').innerHTML='<p style="color:#fff;padding:14px">Kamera tidak bisa dibuka. Izinkan akses kamera di browser, dan pastikan halaman dibuka lewat HTTPS. Anda tetap bisa mengetik kode manual.</p>'});
+  let done=false,closed=false,started=false,worker=null,typed=false,last='';
+  const scanner={obj:null};
+  const stopCam=()=>{
+    const s=scanner.obj;
+    // stop() melempar error bila kamera belum/gagal berjalan, jadi hanya dipanggil bila sudah start
+    if(s&&started){started=false;s.stop().then(()=>s.clear()).catch(()=>{})}
+  };
+  modal('<h3>Scan barcode</h3>'
+    +'<div class=row><input id=man type=text inputmode=text autocapitalize=characters autocomplete=off spellcheck=false enterkeyhint=done placeholder="Ketik GMFAAxxxxxx / 6 angka"><button class=s id=ok type=button>OK</button></div>'
+    +'<div id=rd></div><p><small id=ocrSt>Arahkan kamera ke barcode. Teks '+BC_PREFIX+' di bawahnya ikut terbaca otomatis.</small></p>',
+    ()=>{closed=true;stopCam();if(worker){worker.terminate();worker=null}});
+  $('#md').classList.add('top');
+  const man=$('#man'),status=$('#ocrSt');
+  const fin=t=>{const code=normalizeBarcode(t);if(done||!code)return;done=true;closeM();cb(code)};
+  $('#ok').onclick=()=>fin(man.value);
+  man.oninput=()=>{typed=man.value!==''};
+  man.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(man.value)}};
+
+  const ocrLoop=async()=>{
+    try{
+      await loadTesseract();
+      if(closed)return;
+      const w=await Tesseract.createWorker('eng');
+      if(closed){w.terminate();return}
+      worker=w;
+      await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',tessedit_pageseg_mode:'11'});
+      while(!closed){
+        const video=document.querySelector('#rd video');
+        const img=video&&!typed&&grabScanArea(video);
+        if(img){
+          const {data}=await w.recognize(img);
+          if(closed)return;
+          const code=parseOcrBarcode(data.text);
+          // wajib terbaca sama dua kali agar salah baca angka tidak lolos
+          if(code&&code===last&&!typed){
+            man.value=code;
+            status.innerHTML='<b>Teks terbaca: '+esc(code)+'</b>. Cocokkan dengan label, lalu tekan OK.';
+            if(navigator.vibrate)navigator.vibrate(80);
+          }
+          if(code)last=code;
+        }
+        await new Promise(r=>setTimeout(r,500));
+      }
+    }catch(e){
+      if(!closed)status.textContent='OCR teks tidak tersedia. Scan barcode atau ketik kodenya.';
+    }
+  };
+
+  const camFail=()=>{const rd=$('#rd');if(rd)rd.innerHTML='<p style="color:#fff;padding:14px">Kamera tidak bisa dibuka. Izinkan akses kamera di browser. Anda tetap bisa mengetik kode di atas.</p>'};
+  try{
+    const H=Html5QrcodeSupportedFormats;
+    const s=scanner.obj=new Html5Qrcode('rd',{formatsToSupport:[H.CODE_128,H.CODE_39,H.CODE_93,H.QR_CODE,H.EAN_13,H.EAN_8,H.ITF,H.UPC_A,H.DATA_MATRIX],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+    s.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.9,320)),height:Math.floor(Math.min(h*.75,190))})},fin,()=>{})
+      .then(()=>{started=true;if(closed)stopCam();else ocrLoop()})
+      .catch(camFail);
+  }catch(e){camFail()}
+}
+
+// ---- Cek barcode ganda ----
+// Mengembalikan data part bila sudah ada, {outOfScope:true,msg} bila ada di hangar lain, null bila belum ada
+async function findPart(code){
+  const local=parts.find(r=>r.bc===code);
+  if(local)return local;
+  try{
+    const res=await api('get',{bc:code});
+    return res.p;
+  }catch(e){
+    if(/tidak ditemukan/i.test(e.message))return null;
+    if(/di luar lokasi/i.test(e.message))return {outOfScope:true,msg:e.message};
+    throw e;
+  }
+}
+async function openExisting(code,part){
+  if(part.outOfScope){
+    await askConfirm({title:'Data Sudah Ada',msg:'Barcode '+code+' sudah terdaftar dan tidak bisa diinput lagi. '+part.msg,okText:'OK',cancelText:''});
+    const el=$('#f_bc');if(el&&view==='in')el.value='';
+    return;
+  }
+  if(!parts.some(r=>r.bc===code))parts.unshift(part);
+  listQuery=code;listStatus='';listChk='';
+  go('list');
+  detail(code);
+  await askConfirm({title:'Data Sudah Ada',msg:'Barcode '+code+' sudah terdaftar. Data tidak bisa diinput lagi, hanya bisa di-update lewat tombol Edit.',okText:'OK',cancelText:''});
 }
 
 function parsePartDate(raw){
