@@ -304,7 +304,10 @@ document.addEventListener('click',e=>{
 
 const NO_SPACE_IDS = ['f_ac', 'f_pn', 'f_sn', 'f_rno', 'f_wno'];
 
-document.addEventListener('input', e => {
+// Keyboard Android menyusun kata (composition). Isi kolom tidak boleh ditulis ulang selama itu,
+// jadi huruf besar diterapkan setelah kata selesai (spasi, pindah kolom, atau tombol ditekan).
+function upperField(e) {
+  if (e.type === 'input' && e.isComposing) return;
   const el = e.target;
   if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
   if (el.type === 'password' || el.type === 'date' || el.type === 'number' || el.type === 'file' || el.type === 'email' || el.id === 'nip') return;
@@ -324,7 +327,8 @@ document.addEventListener('input', e => {
       el.setSelectionRange(pos, pos);
     }
   }
-});
+}
+['input', 'compositionend', 'focusout'].forEach(t => document.addEventListener(t, upperField));
 
 function nav(){
   $('#nav').innerHTML=me?[
@@ -623,7 +627,7 @@ function inView(p){
       <label>Part Identification Code (barcode) <span style="color:var(--red)">*</span>
         <div class=row>
           <input id=f_bc value="${esc(v.bc||'')}" ${p?'readonly':''}>
-          ${p?'':`<button class=s id=sc type=button>${ICO.scan}<span>Scan</span></button>`}
+          ${p?'':`<button class=s id=sc type=button>${ICO.scan}<span>Foto Barcode</span></button>`}
         </div>
       </label>
       <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong)">
@@ -1175,7 +1179,7 @@ function listView(){
     <div class=card>
       <div class=row>
         <input id=q placeholder="CARI BARCODE / PN / SN / LOKASI" type=search value="${esc(listQuery)}">
-        <button class=s id=sc type=button>${ICO.scan}<span>Scan</span></button>
+        <button class=s id=sc type=button>${ICO.scan}<span>Foto Barcode</span></button>
       </div>
       <div class=row style="flex-wrap:wrap">
         <select id=fs>
@@ -2044,7 +2048,7 @@ function checkOutView(){
     <div class=card>
       <div class=row>
         <input id=qCo placeholder="FILTER LOKASI (MIS: H1-RAK 1) / BARCODE / PN / SN" type=search value="${esc(coQuery)}">
-        <button class=s id=scCo type=button>${ICO.scan}<span>Scan</span></button>
+        <button class=s id=scCo type=button>${ICO.scan}<span>Foto Barcode</span></button>
       </div>
       <div class=row>
         <select id=fsCo>
@@ -2341,7 +2345,7 @@ function checkInView(){
     <div class=card>
       <div class=row>
         <input id=qCi placeholder="FILTER LOKASI / BARCODE / PN / SN (STATUS CHECK-OUT)" type=search value="${esc(ciQuery)}">
-        <button class=s id=scCi type=button>${ICO.scan}<span>Scan</span></button>
+        <button class=s id=scCi type=button>${ICO.scan}<span>Foto Barcode</span></button>
       </div>
       <div class=row>
         <button type="button" class="d" id="rstCi" style="flex:1">${ICO.close}<span>Reset Filter</span></button>
@@ -2747,7 +2751,7 @@ function askPrompt({title='Input',msg='',label='Alasan',placeholder='',okText='S
   });
 }
 
-// ---- Scan barcode + OCR teks GMFAAxxxxxx di bawah barcode ----
+// ---- Foto barcode: OCR kode GMFAAxxxxxx ----
 const BC_PREFIX='GMFAA';
 const TESSERACT_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 let tessLoading=null;
@@ -2773,78 +2777,65 @@ function parseOcrBarcode(text){
   }
   return '';
 }
-// Potong area tengah video (barcode + teks di bawahnya) lalu perbesar untuk OCR
-function grabScanArea(video){
-  const vw=video.videoWidth,vh=video.videoHeight;
-  if(!vw||!vh)return null;
-  const k=vw/(video.clientWidth||vw);
-  const w=Math.min(vw,Math.min((video.clientWidth||vw)*.9,320)*k);
-  const h=Math.min(vh,230*k);
-  const c=document.createElement('canvas');
-  c.width=900;c.height=Math.round(900*h/w);
-  const x=c.getContext('2d');
-  x.filter='grayscale(1) contrast(1.4)';
-  x.drawImage(video,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);
-  return c;
+// Foto barcode tag, lalu baca hanya kode GMFAAxxxxxx. Hasil diperiksa user sebelum dipakai.
+async function readBarcodePhoto(file){
+  const image=await compressImage(file,1600,0.85);
+  const valid=v=>new RegExp('^'+BC_PREFIX+'\\d{6}$').test(v)?v:'';
+  try{
+    const res=await api('ocr_tag',{image,hangar:getEffectiveHangarScope()});
+    const code=valid(normalizeBarcode(res&&res.bc));
+    if(code)return code;
+  }catch(e){
+    if(/^Sesi/.test(e.message))throw e;
+  }
+  // cadangan: OCR di perangkat bila OCR server gagal atau tidak menemukan kode
+  await loadTesseract();
+  const w=await Tesseract.createWorker('eng');
+  try{
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',tessedit_pageseg_mode:'11'});
+    const {data}=await w.recognize(image);
+    return parseOcrBarcode(data.text);
+  }finally{
+    w.terminate();
+  }
 }
 
 function scan(cb){
-  let done=false,closed=false,started=false,worker=null,typed=false,last='';
-  const scanner={obj:null};
-  const stopCam=()=>{
-    const s=scanner.obj;
-    // stop() melempar error bila kamera belum/gagal berjalan, jadi hanya dipanggil bila sudah start
-    if(s&&started){started=false;s.stop().then(()=>s.clear()).catch(()=>{})}
-  };
-  modal('<h3>Scan barcode</h3>'
-    +'<div class=row><input id=man type=text inputmode=text autocapitalize=characters autocomplete=off spellcheck=false enterkeyhint=done placeholder="Ketik GMFAAxxxxxx / 6 angka"><button class=s id=ok type=button>OK</button></div>'
-    +'<div id=rd></div><p><small id=ocrSt>Arahkan kamera ke barcode. Teks '+BC_PREFIX+' di bawahnya ikut terbaca otomatis.</small></p>',
-    ()=>{closed=true;stopCam();if(worker){worker.terminate();worker=null}});
+  let done=false,closed=false;
+  modal('<h3>Foto barcode</h3>'
+    +'<p><button type=button id=bcCam>'+ICO.scan+'<span>Ambil foto barcode</span></button> <button class=s type=button id=bcGal>Pilih dari galeri</button></p>'
+    +'<input type=file id=bcCamInp accept="image/*" capture="environment" hidden><input type=file id=bcGalInp accept="image/*" hidden>'
+    +'<p><small id=ocrSt>Foto dari dekat, hanya bagian barcode dan tulisan '+BC_PREFIX+' di bawahnya. Pastikan terang dan tidak buram.</small></p>'
+    +'<div class=row><input id=man type=text inputmode=text autocapitalize=characters autocomplete=off spellcheck=false enterkeyhint=done placeholder="Ketik GMFAAxxxxxx / 6 angka"><button class=s id=ok type=button>OK</button></div>',
+    ()=>{closed=true});
   $('#md').classList.add('top');
   const man=$('#man'),status=$('#ocrSt');
   const fin=t=>{const code=normalizeBarcode(t);if(done||!code)return;done=true;closeM();cb(code)};
   $('#ok').onclick=()=>fin(man.value);
-  man.oninput=()=>{typed=man.value!==''};
   man.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(man.value)}};
-
-  const ocrLoop=async()=>{
+  const onPhoto=async e=>{
+    const file=e.target.files&&e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    man.value='';
+    status.textContent='Membaca foto...';
     try{
-      await loadTesseract();
+      const code=await readBarcodePhoto(file);
       if(closed)return;
-      const w=await Tesseract.createWorker('eng');
-      if(closed){w.terminate();return}
-      worker=w;
-      await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',tessedit_pageseg_mode:'11'});
-      while(!closed){
-        const video=document.querySelector('#rd video');
-        const img=video&&!typed&&grabScanArea(video);
-        if(img){
-          const {data}=await w.recognize(img);
-          if(closed)return;
-          const code=parseOcrBarcode(data.text);
-          // wajib terbaca sama dua kali agar salah baca angka tidak lolos
-          if(code&&code===last&&!typed){
-            man.value=code;
-            status.innerHTML='<b>Teks terbaca: '+esc(code)+'</b>. Cocokkan dengan label, lalu tekan OK.';
-            if(navigator.vibrate)navigator.vibrate(80);
-          }
-          if(code)last=code;
-        }
-        await new Promise(r=>setTimeout(r,500));
+      if(code){
+        man.value=code;
+        status.innerHTML='<b>Terbaca: '+esc(code)+'</b>. Cocokkan dengan label, lalu tekan OK.';
+      }else{
+        status.textContent='Kode tidak terbaca. Foto ulang lebih dekat, atau ketik kodenya.';
       }
-    }catch(e){
-      if(!closed)status.textContent='OCR teks tidak tersedia. Scan barcode atau ketik kodenya.';
+    }catch(err){
+      if(!closed)status.textContent='Gagal membaca foto. Coba lagi atau ketik kodenya.';
     }
   };
-
-  const camFail=()=>{const rd=$('#rd');if(rd)rd.innerHTML='<p style="color:#fff;padding:14px">Kamera tidak bisa dibuka. Izinkan akses kamera di browser. Anda tetap bisa mengetik kode di atas.</p>'};
-  try{
-    const H=Html5QrcodeSupportedFormats;
-    const s=scanner.obj=new Html5Qrcode('rd',{formatsToSupport:[H.CODE_128,H.CODE_39,H.CODE_93,H.QR_CODE,H.EAN_13,H.EAN_8,H.ITF,H.UPC_A,H.DATA_MATRIX],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
-    s.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.9,320)),height:Math.floor(Math.min(h*.75,190))})},fin,()=>{})
-      .then(()=>{started=true;if(closed)stopCam();else ocrLoop()})
-      .catch(camFail);
-  }catch(e){camFail()}
+  $('#bcCam').onclick=()=>$('#bcCamInp').click();
+  $('#bcGal').onclick=()=>$('#bcGalInp').click();
+  $('#bcCamInp').onchange=onPhoto;
+  $('#bcGalInp').onchange=onPhoto;
 }
 
 // ---- Cek barcode ganda ----
